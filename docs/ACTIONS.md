@@ -53,11 +53,13 @@
   写反；**未改代码**）。**评审方已核实**（2026-11-27）：三处改动逐句对上代码；
   **执行方另发现并修正了 I1 未提的第三处**（「发出」chips 的顺序）——**评审方原文「顺序不影响
   可观察事件」有误，见 §8.8**。
-- **🎉 A 组 5/5、B 组 5/5、D 组 9/9、E 组 7/7、C1 + C2、F1 + F2、G1、G2、H1、I1 全部完成——队列清空。**
+- **🎉 A 组 5/5、B 组 5/5、D 组 9/9、E 组 7/7、C1 + C2、F1 + F2、G1、G2、H1、I1 全部完成。**
+- **🆕 仍未完成：J1**（`--anthropic` / `--no-bash` / `--allow-outside-cwd` 三个已文档化的 CLI
+  flag **零行为覆盖**；**不是缺陷，是回归保护缺口**，见 §8.9。**建议只做 J1a 一条，约 15 分钟**）。
 
-**综合评分 9.99 / 10**（**全部条目已完成并核实，无已知待办**。未给满分的原因见
-[REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——**而 I1 证明它们确实会漂移**——
-且项目没有覆盖率度量）。
+**综合评分 9.99 / 10**（**D–I 组全部条目已完成并核实**；**J1 是新增的回归保护缺口，属「可做可不做」，
+不构成扣分项**。未给满分的原因见 [REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——
+**而 I1 证明它们确实会漂移**——且项目没有覆盖率度量）。
 
 > **评审方已独立复跑本表**（2026-11-27，`91b8580`）：fmt 干净 · clippy 0 警告 ·
 > **test 299 / 299** · doc 0 告警——**与执行方自报的数字一致**。
@@ -887,6 +889,7 @@
 | 2026-11-27 | `91b8580`（契约文档基线 `4912b27`） | **299** | **9.99** | **G2 + H1 已完成并核实**（`4912b27`/`91b8580`）：G2 删掉全称断言、只留例子（**未改代码**，建议被完整采纳）；H1 补上 `--cwd`/`--verbose` 的 E2E（+2 测试，各带对照）；**🎉 任务队列清空，无已知待办**；**双基线规则首次真正拦下东西**——G2 只改 `AGENTS.md`，旧口径会漏掉 |
 | 2026-11-27 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **空闲核查发现 I1**（见 §8.8）：`docs/tool-call-journey.html` 第 6 步把 `Error` 与 `Aborted` 的性质**说反**、第 3 步三件事顺序写错；同页其余 **9 步与全部数字/规则实测准确**（`3/4` 预算、`32_000` 截断、审批顺序、`is_sequential` 整批语义、7 个源码路径）。**「HTML 两页无门禁保护」由此从理论风险变成已发生事实。** |
 | 2026-11-27 | `91b8580`（**两条基线均未变**——I1 只改 `docs/tool-call-journey.html`，**不在任何基线里**） | 299（未重跑四道门禁；只跑 `cargo test -p rsagent --test docs` ✅ 2/2） | **9.99** | **I1 已完成并核实**（`e0406bf`）：第 6 步的错误语义与第 3 步的顺序**逐句改对**；**执行方另发现 I1 未提的第三处**（「发出」chips 的顺序）——**评审方「顺序不影响可观察事件」的判断被证伪并已在 §8.8 更正**。**🎉 队列清空，无已知待办。** 本轮同时暴露**第三次基线口径缺陷**（`docs/*.html` 不在任何基线里）并已修正（见 §5） |
+| 2026-11-27 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **空闲核查换了个新角度：CLI 界面覆盖普查 → 新增 J1**（见 §8.9）。把 `--help` 的 26 个真实选项与测试的实际引用逐一对照后，发现 **`--anthropic` / `--no-bash` / `--allow-outside-cwd` 三个已文档化的 flag 零行为覆盖**——它们的引用计数为 1，唯一引用就是 `help_lists_the_flags()` 里那个断言「flag 出现在 `--help` 中」的数组。**`--anthropic` 最值得补**：`README.md:121` 承诺会打印 `OPENAI_API_KEY` **或** `ANTHROPIC_API_KEY`，而测试只锁了前者（`cli.rs:342-387`）。**这不是缺陷（三个 flag 实现都正确），是回归保护缺口。** 另发现评审工具自身的坑：**`Get-Content` 在本环境会错误解码 UTF-8**（2,715 行的 `docs/ACTIONS.md` 报 1,493 行），行号一律改用 `read`/`grep`/.NET API |
 
 > **基线口径（双基线）**：这里记的是**最后一个改动 `crates/`、`.github/` 或 `deny.toml` 的提交**。
 > 查代码基线：`git log -1 --format=%h -- crates/ .github/ deny.toml`。
@@ -898,7 +901,30 @@
 > **而这类缺陷的修复往往只改文档**——G1 与 G2 都只改了 `AGENTS.md`。
 > 只用代码基线，**G1 和 G2 都会被报成「无改动」而永远漏掉**（见 §3.13 与 §5）。
 
-### 本轮（`91b8580` · **双基线同时移动**）复评记录（2026-11-27）
+### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-27）
+
+**状态**：`git log 0bb9459..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
+`0bb9459`，代码基线 `91b8580`，工作区只有 `.workbuddy/` 未跟踪文件。
+按 §5 规则**未重跑四道门禁、未改契约文档**。
+
+**本轮做了什么**：没有改动可核，于是把空闲轮用于**一个此前没试过的角度**——
+不再沿「文档承诺 vs 实际」挖（那条线已挖了十几轮），而是**普查「哪些已文档化的 CLI 界面
+从来没被验过」**。方法是：取 `--help` 的真实界面 → 统计每个 flag 在全部 `tests\*.rs` 里的
+引用 → **逐条回读引用上下文**（因为 `help_lists_the_flags()` 这类「断言 flag 出现在 help 里」
+的引用会让计数虚高）。
+
+**产出**：**J1**（见 §8.9）——三个 flag 零行为覆盖，其中 `--anthropic` 有 README 明文承诺
+（`README.md:121`）且可完全离线测试，已附可直接粘贴的工单。
+
+**同时记入 §9 的三项「核实后没问题」**：`--model` 零引用是合理的（`--faux` 下被忽略）；
+「未知 model id → 压缩失效」**不成立**（窗口由 provider 决定）；`.env` 的信任边界与 README 一致。
+
+**方法论副产物**：发现 **`Get-Content` 在本环境会错误解码 UTF-8**（见 §8.9 末尾），
+已据此改掉评审方的行号取法。
+
+---
+
+### 上一轮（`91b8580` · **双基线同时移动**）复评记录（2026-11-27）
 
 **这是双基线规则（§5）建立后第一次真正派上用场**：两个基线**同时**移动——
 **代码基线** `fe411cf` → **`91b8580`**（H1 的 E2E），
@@ -2644,6 +2670,128 @@ optional memory store, the provider registry (`provider.rs`), and the subprocess
 
 ---
 
+## 8.9 J 组 · CLI 界面覆盖普查（2026-11-27 空闲轮）
+
+### J1 · 三个已文档化的 CLI flag **零行为覆盖**（低优先级 · 补回归保护）
+
+- **状态**：待办 · **成本**：约 30 分钟（只做 `--anthropic` 则约 15 分钟） · **影响**：低
+
+**这条不是缺陷**——三个 flag 的实现评审方都逐条回读过，**当前行为全部正确**。
+它是一条**回归保护缺口**：有人若改坏其中任何一个，**299 个测试会全绿**。
+
+**背景**：此前多轮都在沿「文档承诺 vs 实际」挖。本轮换了个新角度——
+**把 CLI 的真实界面与测试的实际引用逐一对照，找「已文档化但没人验过」的界面。**
+
+**方法（关键是第二步）**：
+
+1. 跑 `target\debug\rsagent.exe --help` 与 `tools --help`，取**真实**界面：**26 个顶层选项**
+   （`-m/--model`、`-p/--print`、`--json`、`--log`、`-v/--verbose`、`--base-url`、`--api-key`、
+   `--faux`、`--faux-tool`、`--anthropic`、`--cwd`、`--system`、`--max-turns`、`--temperature`、
+   `--max-tokens`、`-y/--yes`、`--allow`、`--session`、`--continue`、`--memory`、`--no-color`、
+   `--allow-outside-cwd`、`--tools`、`--no-bash`、`--list-tools`、`--thinking`）
+   + `tools` 子命令 5 个（`list`/`doctor`/`add`/`remove`/`reset`）。
+2. 统计每个 flag 在 `crates/` 下**所有** `tests\*.rs` 里的引用次数。
+3. **逐条回读引用上下文**——因为**引用计数会骗人**。
+
+**为什么引用计数会骗人**：`crates/rsagent/tests/cli.rs:99-126` 的 `help_lists_the_flags()`
+把 14 个 flag 名放进数组，断言它们出现在 `--help` 输出里。**这类引用只证明「flag 存在」，
+不证明「flag 有用」。** 引用计数为 1 的 flag，其唯一引用就是那个数组。
+
+**结果——三个 flag 的行为零覆盖**（括号内为唯一引用位置）：
+
+| flag | 唯一引用 | 行为实现 | 库层是否有测试 |
+| --- | --- | --- | --- |
+| **`--anthropic`** | `cli.rs:109` | `main.rs:615-663`（provider 选择 + 默认模型 + provider_id）、`main.rs:749-753`（缺 key 时报哪个环境变量） | provider **有**（`providers/anthropic.rs` 5 个测试）；**flag 的接线没有** |
+| `--no-bash` | `cli.rs:114` | `main.rs:1045-1053`（`--tools` 覆盖 config 的 `only`；`--no-bash` 追加到 `exclude`） | **没有**（CLI 层也没有） |
+| `--allow-outside-cwd` | `cli.rs:112` | `main.rs:696-699`（flag → `PathFence::Unrestricted`/`WorkingDirectory`） | **有**（`agent_loop.rs:810` 断言 `text.contains("outside the working directory")`、`:832` 用 `PathFence::Unrestricted`）——缺的只是那 4 行映射 |
+
+**为什么 `--anthropic` 最值得补**：`README.md:121` **明确承诺** CLI 会
+「prints the exact variable to set (`OPENAI_API_KEY` or `ANTHROPIC_API_KEY`)」。
+该承诺的实现是 `main.rs:749-753`，而**它只有 OpenAI 那一半有测试**：
+`cli.rs:342-387` 的 `a_print_run_without_an_api_key_exits_nonzero` 断言
+`stderr.contains("OPENAI_API_KEY")`。**README 写了两个变量，测试只锁了一个。**
+且它**完全可离线测试**：不需要网络、不需要 key、不需要新依赖。
+
+**📋 可直接粘贴的工单（J1a · `--anthropic`，建议只做这一条）**
+
+```rust
+#[test]
+fn the_anthropic_flag_names_its_own_env_var() {
+    // README promises the message names the right variable for the chosen provider.
+    // The OpenAI half is covered above; this is the other half.
+    let dir = temp_dir("no-key-anthropic");
+    let output = rsagent()
+        .current_dir(&dir)
+        .env_remove("ANTHROPIC_API_KEY")
+        .env_remove("RSAGENT_API_KEY")
+        .args(["--anthropic", "--print", "hi"])
+        .output()
+        .expect("run rsagent");
+
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "a missing key is a usage error, so exit 2"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("missing API key"),
+        "stderr should explain the failure: {stderr}"
+    );
+    assert!(
+        stderr.contains("ANTHROPIC_API_KEY"),
+        "stderr should name the env var for the chosen provider: {stderr}"
+    );
+    // The point of this test: it must name *this* provider's variable, not the other one.
+    assert!(
+        !stderr.contains("OPENAI_API_KEY"),
+        "the message must not name the other provider's variable: {stderr}"
+    );
+}
+```
+
+- **最后那条负面断言才是这条测试真正的价值**——它锁的是「**选对**变量」，而不只是「打印了某个变量」。
+- `env_remove` 与独立 temp cwd 是照抄现有测试的做法（`cli.rs:348-352` 注释：temp 工作目录
+  防止附近的 `.env` 补上一个 key；`rsagent()` 助手已设 `current_dir(default_cwd())` +
+  `env_remove("RSAGENT_USER_CONFIG")`）。
+- **顺带覆盖**：`--anthropic` 的默认模型 `claude-3-5-sonnet-latest` 与 `provider_id = "anthropic"`
+  也经由同一次运行被走到（`main.rs:615-616`、`:659-660`）。
+
+**J1b · `--no-bash`（可选，约 10 分钟）**：仿照已有的
+`cli.rs:863-886` 的 `the_tools_flag_overrides_the_config()`，用
+`--list-tools --no-bash` 断言列表里**没有** `bash`（该测试用 `listed_tools(&stdout)` 助手）。
+
+**J1c · `--allow-outside-cwd`（建议不做）**：库层两态都已有测试，缺的只是 4 行映射，
+性价比最低。**如果时间有限，只做 J1a 即可。**
+
+**顺带核实（非缺陷，已记入 §9）**：
+
+- `--model` 在测试里 **0 引用**，但**这是合理的**：`--faux` 下 `main.rs:664-668` 把 model key
+  固定为 `"faux-1"`（`--model` 被忽略），真实 provider 又要网络。实测
+  `--faux --model bogus` 与 `--faux --model claude-sonnet-4-20250514` 都成功、exit 0。
+- 评审方一度怀疑「未知 model id → 无 context window → 压缩静默失效」，**经查不成立**：
+  **窗口由 provider 决定，不由 model id 决定**——`crates/rsagent-ai/src/types.rs:127-146` 的
+  `Model::openai_compatible()` 无论 id 是什么都设 `context_window: 128_000`、
+  `max_tokens: 16_384`；`crates/rsagent-ai/src/providers/anthropic.rs:41` 设 `200_000`；
+  `faux.rs:94` 设 `128_000`。
+- `.env` 的信任边界**与文档一致**，不构成缺陷：`main.rs:188-231` 的
+  `const PROTECTED_ENV: &[&str] = &["RSAGENT_BASE_URL", "RSAGENT_USER_CONFIG"];` 会在
+  `dotenvy` 之后移除**由 `.env` 新引入的**受保护变量并打印一行说明；
+  **`RSAGENT_API_KEY` 故意不在名单**（`README.md:85-93` 就教用户把 key 放进 `.env`；
+  `README.md:655-659` 的表格标出哪两个「Not read from `.env`」；
+  `README.md:662-670` 有 Trust boundary 免责声明）。残留风险已被该免责声明覆盖，
+  且封堵它会破坏文档推荐的主流程。
+
+**⚠️ 评审工具自身的坑（本轮新发现，方法论）**：**`Get-Content` 在本环境会错误解码 UTF-8。**
+对 `docs/ACTIONS.md`（200,152 字节、**2,715 行**）：`Get-Content` 报 **1,493 行**、
+`-Raw` 长度 **138,993 字符**，`-Tail` 输出**乱码**；而
+`[System.IO.File]::ReadAllText` 报 **120,661 字符 / 2,715 个 LF**（**正确**，
+与 `read`/`grep` 工具的行号一致）。
+**故行号一律以 `read` / `grep` 工具或 .NET API 为准，绝不用 `Get-Content` 计数或定位。**
+这与既有的「不要用 shell 往返编辑 UTF-8 文件」是**同一类风险的两种表现**。
+
+---
+
 ## 9. 已核实无需改动（评审方实测通过）
 
 > **用途**：记录评审方**实际验证过、结论是「没问题」**的项。这样未来的评审轮次不必重复
@@ -2671,6 +2819,9 @@ optional memory store, the provider registry (`provider.rs`), and the subprocess
 | README 的「Built-in tools」表（8 行 × 3 列）是否与代码一致 | 比对 `permission()` / `requires_approval()` 的实际返回值（2026-11-27 06:00） | ✅ **逐格准确**：类别列与 `permission()` 完全一致（`read_file`/`list_dir`/`search`/`glob` → `Read`，`webfetch` → `Network`，`write_file`/`edit_file` → `Write`，`bash` → `Exec`）；审批列「yes」的正好是四个，与 `requires_approval()` 的四处覆写（`tools.rs:241/305/660/778`）一一对应。**且类别列已被测试锁死**——`tools.rs:1146-1155` 有一张从 `builtin_tools()` 实时构建的**真值表**做断言，README 想漂移也漂不了。 |
 | `docs/approval-and-fence.html` 的「谁守哪段」**矩阵**与「围栏不是沙箱」论断（标识符本身已于 2026-11-20 核过，见上一行） | 逐格比对 8 工具 × 3 列 = 24 格 + 回读 `resolve_within` 实现与全部 6 处调用点（2026-11-27 06:00） | ✅ **24 格全对**：围栏列 ✓ 的恰是四个只读工具——`resolve_within` 的调用点**只有** `tools.rs:153`（read_file）/`:389`（list_dir）/`:464`（search）/`:571`（glob），而 `write_file`（`:253`）与 `edit_file`（`:322`）确实走 `context.resolve()`；顺序执行列 ✓ 的恰是 `is_sequential()` 覆写的 `write_file`/`edit_file`/`bash`。论断「没有围栏时直接返回 `resolve(path)`，有围栏才做 `canonicalize` + `starts_with` 两步，路径不存在明确报错」与 `tool.rs:116-139` **逐句吻合**。 |
 | `docs/tool-call-journey.html` 的 **11 步旅程**与其中的具体数字/规则 | 逐步回读 `agent.rs` 的 `prompt`/`run_loop`/`run_turns`/`stream_turn`/`run_tool_calls`/`check_approval`/`execute_one` + `provider.rs::Models::stream`（2026-11-27 14:00） | ✅ **绝大部分准确**：11 步里 **9 步全对**；`context_budget()` = `context_window / 4 * 3`（`agent.rs:872-877`）✓；`MAX_TOOL_RESULT_CHARS = 32_000`（`agent.rs:995`）✓；「审批先于 start」（`agent.rs:544-545` 注释 + `:550-556` 的顺序）✓；`is_sequential` 整批串行（`agent.rs:569-573`）✓；`needs_prompt` 才发 `ToolApprovalRequest`（`agent.rs:710-716`）✓；7 个源码文件全部存在 ✓；`Models::stream` 按 `model.provider` 路由 ✓。**但第 6 步的警告框与第 3 步的顺序不符 → 见 §8.8 的 I1。** |
+| `--model` 在测试里 **0 引用**，是不是漏了覆盖 | 跑 `--faux --model bogus` 与 `--faux --model claude-sonnet-4-20250514`，并回读 `main.rs:664-668`（2026-11-27 22:00） | ✅ **是合理的**：`--faux` 下 model key 被**固定为 `"faux-1"`**（`--model` 被忽略），两种取值都 exit 0；真实 provider 又需要网络。**唯一可离线测的切片与 `--anthropic` 重合**（缺 key 时报哪个变量），已并入 **J1a**。 |
+| 「未知 model id → 拿不到 `context_window` → **压缩静默失效**」（评审方的怀疑） | 读 `types.rs:127-146` 与三个 provider 的 `Model` 构造（2026-11-27 22:00） | ❌ **怀疑不成立**：**窗口由 provider 决定，不由 model id 决定**——`Model::openai_compatible()` 无论 id 是什么都设 `context_window: 128_000` / `max_tokens: 16_384`；`providers/anthropic.rs:41` 设 `200_000`；`faux.rs:94` 设 `128_000`。**不存在「随便传个 model 就关掉压缩」这回事。** |
+| `.env` 能不能改写端点/凭据（首轮 H7 的残留面） | 回读 `main.rs:188-231` 的 `PROTECTED_ENV` 与 README 的信任边界段落（2026-11-27 22:00） | ✅ **文档与实现一致，不构成缺陷**：`const PROTECTED_ENV: &[&str] = &["RSAGENT_BASE_URL", "RSAGENT_USER_CONFIG"];` 会移除**由 `.env` 新引入的**受保护变量并打印一行说明；**`RSAGENT_API_KEY` 故意不在名单**——`README.md:85-93` 就教用户把 key 放进 `.env`，`README.md:655-659` 的表格标出哪两个「Not read from `.env`」，`README.md:662-670` 有 Trust boundary 免责声明。**残留风险已被该声明覆盖，封堵它会破坏文档推荐的主流程。** |
 
 > **§2.4 核实的覆盖情况（2026-11-25 汇总）**：九条不变量中，
 > **1 / 2 / 3 / 7 / 8 已逐条实测**（见上表各行）；**5 / 6 由 `tool_conformance.rs` 覆盖，
