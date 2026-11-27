@@ -63,9 +63,16 @@
   无条件丢弃会静默忽略用户的 flag。见 §8.9）。
 - **🆕 观察项：J4**（`Model.reasoning` 是**只写不读**的公开字段；**不是缺陷**，
   建议改文档注释而非动代码。见 §8.9）。
+- **🆕 仍未完成：J5**（`tools add` / `remove` 的「保留注释」承诺**零回归保护**——
+  评审方实测**行为是对的**，但四个相关测试全部从空配置起步；把 `toml_edit` 换成 `toml`
+  会让 **299 个测试全绿**而承诺静默失效。**这是 `toml_edit` 这个依赖的唯一理由**，
+  补法约 10 分钟、无新依赖，见 §8.9）。
+- **🆕 待负责人定夺：J6**（决策记录 **D9** 只记了「`web` 把任意 HTTP 响应判为业务失败」，
+  没记 **MCP 来源把 429/5xx 判为连接类**这条**有意的不对称**及其原则；两侧都有测试锁住，
+  **建议只改文档**，见 §8.9）。
 
-**综合评分 9.99 / 10**（**D–I 组全部条目已完成并核实**；**J1 / J2 是回归保护缺口，
-J3 / J4 是文档与一致性项，均属「可做可不做」，不构成扣分项**。未给满分的原因见
+**综合评分 9.99 / 10**（**D–I 组全部条目已完成并核实**；**J1 / J2 / J5 是回归保护缺口，
+J3 / J4 / J6 是文档与一致性项，均属「可做可不做」，不构成扣分项**。未给满分的原因见
 [REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——**而 I1 证明它们确实会漂移**——
 且项目没有覆盖率度量）。
 
@@ -899,6 +906,7 @@ J3 / J4 是文档与一致性项，均属「可做可不做」，不构成扣分
 | 2026-11-27 | `91b8580`（**两条基线均未变**——I1 只改 `docs/tool-call-journey.html`，**不在任何基线里**） | 299（未重跑四道门禁；只跑 `cargo test -p rsagent --test docs` ✅ 2/2） | **9.99** | **I1 已完成并核实**（`e0406bf`）：第 6 步的错误语义与第 3 步的顺序**逐句改对**；**执行方另发现 I1 未提的第三处**（「发出」chips 的顺序）——**评审方「顺序不影响可观察事件」的判断被证伪并已在 §8.8 更正**。**🎉 队列清空，无已知待办。** 本轮同时暴露**第三次基线口径缺陷**（`docs/*.html` 不在任何基线里）并已修正（见 §5） |
 | 2026-11-27 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **空闲核查换了个新角度：CLI 界面覆盖普查 → 新增 J1**（见 §8.9）。把 `--help` 的 26 个真实选项与测试的实际引用逐一对照后，发现 **`--anthropic` / `--no-bash` / `--allow-outside-cwd` 三个已文档化的 flag 零行为覆盖**——它们的引用计数为 1，唯一引用就是 `help_lists_the_flags()` 里那个断言「flag 出现在 `--help` 中」的数组。**`--anthropic` 最值得补**：`README.md:121` 承诺会打印 `OPENAI_API_KEY` **或** `ANTHROPIC_API_KEY`，而测试只锁了前者（`cli.rs:342-387`）。**这不是缺陷（三个 flag 实现都正确），是回归保护缺口。** 另发现评审工具自身的坑：**`Get-Content` 在本环境会错误解码 UTF-8**（2,715 行的 `docs/ACTIONS.md` 报 1,493 行），行号一律改用 `read`/`grep`/.NET API |
 | 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **继续 CLI 覆盖普查 → 新增 J2 / J3 / J4**（见 §8.9）。**J2**：`openai.rs:282-286` 写入 `temperature`/`max_tokens` 的四行**没有任何断言**，而 Anthropic 的兄弟测试（`anthropic.rs:781-812`）测了——**删掉这四行，299 个测试全绿**；纯函数单测即可补，已附工单。**J3**：`--thinking` + `--temperature` 在 OpenAI 侧**无护栏**（`main.rs:687-693` 无交叉校验、`openai.rs:282-290` 两个字段各自独立写入），而 Anthropic **有**护栏（`anthropic.rs:315-324`）且 README 只写了 Anthropic 那一半（`README.md:705-709`）——OpenAI reasoning 模型（o 系列 / GPT-5+）**拒绝非默认 temperature**（外部资料，评审方无法实测）。**建议只改文档**：按 model id 建表会腐烂、无条件丢弃会静默忽略用户的 flag。**J4**：`Model.reasoning` 是**只写不读**的公开字段（全树 9 处全是赋值），**不是缺陷**，建议改文档注释 |
+| 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **审计决策记录 D1–D16 → 新增 J5 / J6**（见 §8.9）。**J5**：`tools add`/`remove` 的「保留注释」承诺（`crates/rsagent/src/tools.rs:4-5` + 决策记录 **D11**）**零回归保护**——评审方**实测行为是对的**（带 3 条注释 + 空行 + 刻意排序的 `rsagent.toml`，跑一次 `tools add` 后**全部原样保留**），但 `cli.rs` 四个相关测试（`:1471`/`:1507`/`:1548`/`:1586`）**全部从空配置或无注释的最小配置起步**，`crates/rsagent/src/tools.rs` 自身零测试——**把 `toml_edit` 换成 `toml` 会让 299 个测试全绿而承诺静默失效**。**这是 `toml_edit` 这个依赖的唯一理由**，而北极星①是「更少依赖」，故它正是未来最小化时第一个被清掉的东西；工单约 10 分钟、无新依赖。**J6**：决策记录 **D9** 只记了「`web` 把任意 HTTP 响应判为业务失败」，没记 **MCP 来源把 429/5xx 判为连接类**这条**有意的不对称**（`mcp_http.rs:239-247` vs `web.rs:305-312`）及其原则（**来源只有一个端点时，失败才有来源健康的信息量**）；两侧都有测试锁住，**建议只改文档**。同轮另核实 **D1**（全仓库 `Cargo.toml` 无 `crate-type`/`cdylib`）、**D10**（`crates/rsagent-agent/src/event.rs:15-22` 的 `#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]`）、**D12**（`crates/rsagent-agent/src/breaker.rs:45/47/251/260-261` 的墙钟秒还原 + 4 条测试）**均成立** |
 
 > **基线口径（双基线）**：这里记的是**最后一个改动 `crates/`、`.github/` 或 `deny.toml` 的提交**。
 > 查代码基线：`git log -1 --format=%h -- crates/ .github/ deny.toml`。
@@ -910,7 +918,48 @@ J3 / J4 是文档与一致性项，均属「可做可不做」，不构成扣分
 > **而这类缺陷的修复往往只改文档**——G1 与 G2 都只改了 `AGENTS.md`。
 > 只用代码基线，**G1 和 G2 都会被报成「无改动」而永远漏掉**（见 §3.13 与 §5）。
 
-### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-28）
+### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-28 · 第二轮）
+
+**状态**：`git log 0621967..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
+`0621967`，代码基线 `91b8580`，契约文档基线 `4912b27`，工作区只有 `.workbuddy/` 未跟踪文件。
+按 §5 规则**未重跑四道门禁、未改契约文档**。
+（**watch 标记仍停在 `c3b3da04…`/`eba3d2fd…`**，而评审方最新哈希是 `096adb09…`/`d1ebeb5e…`
+——执行方已**连续三版未读**：`0bb9459`、`8ad7456`、`0621967`，故 J1–J4 都还在其待处理队列里。）
+
+**本轮换了第三个角度**：前两轮普查 CLI 的**覆盖**，这一轮普查 **`docs/EXTENSIBILITY.md` §7
+决策记录 D1–D16 的「承诺 vs 实际」**。选这个角度的理由：E6 已经证明，**决策记录里一条过时的
+前提可以主动诱发回归**（D15 说「默认类别取最严的 `exec`」，而后人若信了它就会删掉 A1 补上的
+显式 `permission()`）。
+
+**审计结果**：**D1、D10、D12 逐条成立**（证据见下表与 §9）；**D11 与 D9 各有一个缺口**，
+即 **J5** 与 **J6**（见 §8.9）。
+
+- **J5（建议做，约 10 分钟）**：`tools add` / `remove` 的「保留注释」承诺**零回归保护**。
+  评审方**实测行为是对的**——在临时目录写一份带 3 条注释、1 个空行、刻意排序的 `rsagent.toml`，
+  跑 `rsagent --cwd <dir> tools add weather --kind web --url https://example.com/api` 后，
+  **注释、空行、字段顺序全部原样保留**，新条目干净追加，退出码 0。**但四个相关测试全部从
+  空目录或无注释的最小配置起步**（`cli.rs:1471`/`:1507`/`:1548`/`:1586`），
+  `crates/rsagent/src/tools.rs` 自身零测试。**把 `toml_edit` 换成 `toml`，299 个测试全绿，
+  而承诺静默失效、用户的注释被抹掉。**
+  **为什么值得做**：它是 **`toml_edit` 这个依赖的唯一理由**（D11 明说「代价是多一个依赖」），
+  而北极星①是「更少依赖」——**一个理由未被验证的依赖，正是未来「最小化」时第一个被清掉的
+  东西**；且损失**静默且不可逆**。补法只有一条反向断言的距离：**只断言「新条目在」会双向通过，
+  只有断言「旧注释还在」才能区分 `toml_edit` 与 `toml`。**
+- **J6（建议只改文档）**：决策记录 **D9** 只记了「`web` 把『收到任意 HTTP 响应』判为业务失败」，
+  没记 **MCP 来源把 429/5xx 判为连接类**这条**有意的不对称**，以及它背后的原则
+  （**来源只有一个端点时，一次失败才有「来源健康」的信息量**）。两侧都被测试锁住
+  （`mcp_http.rs:989-1011`、`web.rs:639`），**所以行为不会漂移**；缺口只在决策记录——
+  后来者读到 D4 + D9 可能把两个来源「统一」，**测试会拦住，但会被拦在一个已经改坏的提交上**。
+
+**同轮核实的三项「没问题」**（已记入 §9）：`D1`（全仓库 `Cargo.toml` 无 `crate-type`/`cdylib`，
+故「不做动态库插件」成立）、`D10`（`crates/rsagent-agent/src/event.rs:15-22` 确实是
+`#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]`，
+与 D10 描述的「内部标签 `type` + camelCase」逐字吻合）、`D12`
+（`crates/rsagent-agent/src/breaker.rs:45` `pub opened_at_unix: Option<u64>` / `:47`
+`pub cooldown_secs: u64`，`:251` 用 `Duration::from_secs(report.cooldown_secs)` 还原、
+`:260-261` 用当前墙钟反推已过时间，另有 4 条测试）。
+
+### 上一轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-28）
 
 **状态**：`git log 8ad7456..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
 `8ad7456`，代码基线 `91b8580`，契约文档基线 `4912b27`，工作区只有 `.workbuddy/` 未跟踪文件。
@@ -2933,6 +2982,83 @@ reasoning is active, so `--temperature` is sent as-is — pass it only with mode
 - **建议二选一**（评审方**不建议为了它动代码**）：要么在文档注释里写明
   「informational; not consulted when building requests」，要么让 J3 的护栏读它。
 
+### J5 · `tools add` / `remove` 的「保留注释」承诺**零回归保护**（低优先级 · 补回归保护 · **建议做**）
+
+- **承诺**：`crates/rsagent/src/tools.rs:4-5` 模块文档「`add` and `remove` edit `rsagent.toml`
+  in place, **preserving comments and formatting** (`toml_edit`)」；决策记录 **D11**
+  （`docs/EXTENSIBILITY.md:521`）把整条理由写成「反序列化 + 重写会把用户手写的注释、空行、字段
+  顺序全部抹掉——一次 `add` 就把可读的配置『洗』成机器风格，用户不再敢手改」，并明说
+  「**代价是多一个依赖**」。
+- **行为本身是对的（评审方实测）**：在临时目录写一份带 3 条注释、1 个空行、刻意排序的
+  `rsagent.toml`，跑
+  `rsagent --cwd <dir> tools add weather --kind web --url https://example.com/api`
+  → **3 条注释、空行、字段顺序全部原样保留**，新条目干净追加在末尾，退出码 0。**承诺成立。**
+- **但没有任何测试锁住它**：`crates/rsagent/tests/cli.rs` 里四个相关测试全部从**空目录**或
+  **无注释的最小配置**起步——`tools_add_writes_a_valid_entry`(`:1471`)、
+  `tools_add_rejects_a_duplicate_id`(`:1507`)、`tools_add_then_remove_round_trips`(`:1548`)、
+  `tools_remove_unknown_id_is_an_error`(`:1586`，它写的配置是
+  `"[[tools.sources]]\nkind = \"builtin\"\nid = \"core\"\n"`——**一个注释字符都没有**)。
+  `crates/rsagent/src/tools.rs`（承载全部编辑逻辑）**自身零测试**。
+- **后果**：把 `toml_edit` 换成普通 `toml`（反序列化 + 整体重写）→ **299 个测试全绿**，
+  而承诺静默失效、用户的注释被抹掉。
+- **为什么这条比 J2 更值得做**（三条）：①它是**用户可见**的承诺，且损失**静默且不可逆**；
+  ②它是 `toml_edit` 这个**依赖的唯一理由**，而北极星①是「更少依赖」——**一个理由未被验证的
+  依赖，正是未来「最小化」时第一个被清掉的东西**；③补法极便宜，可完全离线。
+- **建议工单**（约 10 分钟，无新依赖）：
+
+  ```rust
+  #[test]
+  fn tools_add_preserves_hand_written_comments() {
+      let dir = temp_dir("tools-add-comments");
+      std::fs::write(
+          dir.join("rsagent.toml"),
+          "# keep me\n[agent]\n# and me\nmodel = \"gpt-4o-mini\"\n",
+      )
+      .expect("write rsagent.toml");
+
+      let output = rsagent()
+          .current_dir(&dir)
+          .args(["tools", "add", "weather", "--kind", "web", "--url", "https://example.com/api"])
+          .output()
+          .expect("run rsagent");
+      assert!(output.status.success(), "exit status: {:?}", output.status);
+
+      let text = std::fs::read_to_string(dir.join("rsagent.toml")).expect("read rsagent.toml");
+      assert!(text.contains("# keep me"), "the header comment was lost: {text}");
+      assert!(text.contains("# and me"), "the inline comment was lost: {text}");
+      assert!(text.contains("id = \"weather\""), "{text}");
+
+      std::fs::remove_dir_all(&dir).ok();
+  }
+  ```
+
+  建议再加一条对称的 `tools_remove_preserves_hand_written_comments`（`remove` 走同一条编辑路径）。
+- **反向断言的价值**：只断言「新条目在」会**双向**通过（无论用哪种实现）；**只有断言
+  「旧注释还在」才能区分 `toml_edit` 与 `toml`。**
+
+### J6 · 决策记录 D9 只记了「不对称」的一半（低优先级 · 文档完整性）
+
+- `docs/EXTENSIBILITY.md:519`（**D9**）写的是「`web` 来源把『收到任意 HTTP 响应』判为**业务**
+  失败，只有 transport 错误才熔断」，理由「HTTP 一旦应答就证明端点可达」。
+- **代码事实**：`web` 确实如此——`crates/rsagent-agent/src/sources/web.rs:305-312` 读完 body 后
+  **无条件** `record_success()`，再按 `!status.is_success()` 把错误报给模型；文件头 `:17-24`
+  明写 4xx/5xx 都是 business。**但 MCP 来源相反**：
+  `crates/rsagent-agent/src/sources/mcp_http.rs:239-247` 把 **429 与任意 5xx** 归为
+  `CallError::Transport`（**连接类 → 熔断**），文件头 `:22-30` 明写「a 429 or 5xx status (a
+  gateway failure, whatever the body says)」；`mcp_stdio` 同。
+- **这个不对称是有原则的**：熔断器保护的是**来源**，而一次失败只有在**该来源只有一个端点**时
+  才具有「来源健康」的信息量。`web` 每次调用的 URL 都不同（一次 5xx 说明不了来源有问题）；
+  MCP 来源是**用户配置的单个端点**（它的 5xx 就是它不可用）。
+- **两侧都被测试锁住**（`mcp_http.rs:989-1011` 的 `expect_err("a 429 is a transport failure")`
+  + `assert!(error.contains("HTTP 429"))`；`web.rs:639` 的
+  `an_http_error_status_is_a_business_failure`），**所以行为不会漂移**。
+- **缺口只在决策记录**：D4（「熔断器只统计『连接类』失败」）与 D9 都没有记下
+  **什么使一次失败成为连接类**这条原则，而它今天只活在两个模块的文档注释里。风险：后来者读到
+  D4 + D9，可能把两个来源「统一」成同一种处理——**测试会拦住，但会被拦在一个已经改坏的提交上**。
+- **建议**：在 D9 后补一句（或加一条 D17），把原则写下来——「**一次 HTTP 失败是否算连接类，
+  取决于该来源是否只有一个端点**：`web` 在任意 URL 上扇出，故只有 transport 失败才具有来源
+  健康的信息量；MCP 来源是单一端点，故 429/5xx 是连接类。」**只改文档。**
+
 ---
 
 ## 9. 已核实无需改动（评审方实测通过）
@@ -2974,6 +3100,11 @@ reasoning is active, so `--temperature` is sent as-is — pass it only with mode
 > 但仅限内置工具**（E7 已把该范围写准）；**4 的 violation 实例即 A1，已修**；
 > **9（rule of two）不可机械检查**，属人工判断。**没有未核实的条目。**
 | **D15**：默认 `exec` 是否真是「最严」 | 比对 `tool.rs` 默认值与 4 个类别的语义（2026-11-20 12:49） | ❌ **不成立** → 已立为 **E6**（类别非全序，`--allow exec` 会放行未分类工具）。**这是本轮唯一发现的决策日志漂移。** |
+| **D1**：不做动态库插件 | 全仓库所有 `Cargo.toml` grep `crate-type`/`cdylib`/`dylib`（2026-11-28） | ✅ **成立**——**零命中**，没有任何 crate 声明非 `lib`/`bin` 的产物类型 |
+| **D10**：`--json` 用 `derive(Serialize)` + 内部标签 `type` + camelCase | 读 `crates/rsagent-agent/src/event.rs:10-22`（2026-11-28） | ✅ **成立**——`#[derive(Debug, Clone, Serialize)]` + `#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]`，与 D10 逐字吻合；文档注释（`:12-14`）也写明了「internally tagged object (`{"type": "turnEnd", ...}`)」 |
+| **D12**：熔断器状态用**墙钟秒**持久化，而非 `Instant` | 读 `crates/rsagent-agent/src/breaker.rs` 的字段与 `restore()`（2026-11-28） | ✅ **成立**——`:45` `pub opened_at_unix: Option<u64>`、`:47` `pub cooldown_secs: u64`（`#[serde(rename_all = "camelCase")]`），`:251` `inner.cooldown = Duration::from_secs(report.cooldown_secs)`，`:260-261` 用 `unix_now()` 反推已过时间；另有 4 条测试（`:457`/`:458`/`:472`/`:489`） |
+| **D11**：`tools add`/`remove` 用 `toml_edit` 原地编辑以保留注释 | 实测：带 3 条注释 + 空行 + 刻意排序的 `rsagent.toml` 跑一次 `tools add`（2026-11-28） | ⚠️ **行为成立**（注释/空行/顺序全部原样保留，退出码 0）**但零回归保护** → 已立为 **J5**：四个相关测试全部从空配置或无注释的最小配置起步，换掉 `toml_edit` 会让 299 个测试全绿 |
+| **D9**：`web` 把「收到任意 HTTP 响应」判为业务失败 | 读 `web.rs:305-312` 与 `mcp_http.rs:239-247`（2026-11-28） | ⚠️ **对 `web` 成立**（读完 body 后无条件 `record_success()`，再按 `!status.is_success()` 报错），**但只记了不对称的一半** → 已立为 **J6**：MCP 来源把 429/5xx 判为连接类，这条原则只活在模块文档注释里 |
 
 **一处刻意不记的观察**：`rsagent.toml` 的 `only` 字段是真实存在的（`SourceConfig.only`），
 但 README 只在正文提到「`--tools` replaces a built-in source's `only`」，**未放进示例**。
