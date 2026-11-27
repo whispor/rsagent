@@ -56,10 +56,18 @@
 - **🎉 A 组 5/5、B 组 5/5、D 组 9/9、E 组 7/7、C1 + C2、F1 + F2、G1、G2、H1、I1 全部完成。**
 - **🆕 仍未完成：J1**（`--anthropic` / `--no-bash` / `--allow-outside-cwd` 三个已文档化的 CLI
   flag **零行为覆盖**；**不是缺陷，是回归保护缺口**，见 §8.9。**建议只做 J1a 一条，约 15 分钟**）。
+- **🆕 仍未完成：J2**（OpenAI 的 `build_request_body` **从不测试** `temperature`/`max_tokens`，
+  而 Anthropic 的兄弟测试测了；**纯函数单测，无新依赖、无库改动，约 10 分钟**，见 §8.9）。
+- **🆕 待负责人定夺：J3**（`--thinking` + `--temperature` 在 OpenAI 侧**无护栏**，README
+  **只写了 Anthropic 那一半**；**评审方建议只改文档、不改代码**——按 model id 建表会腐烂、
+  无条件丢弃会静默忽略用户的 flag。见 §8.9）。
+- **🆕 观察项：J4**（`Model.reasoning` 是**只写不读**的公开字段；**不是缺陷**，
+  建议改文档注释而非动代码。见 §8.9）。
 
-**综合评分 9.99 / 10**（**D–I 组全部条目已完成并核实**；**J1 是新增的回归保护缺口，属「可做可不做」，
-不构成扣分项**。未给满分的原因见 [REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——
-**而 I1 证明它们确实会漂移**——且项目没有覆盖率度量）。
+**综合评分 9.99 / 10**（**D–I 组全部条目已完成并核实**；**J1 / J2 是回归保护缺口，
+J3 / J4 是文档与一致性项，均属「可做可不做」，不构成扣分项**。未给满分的原因见
+[REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——**而 I1 证明它们确实会漂移**——
+且项目没有覆盖率度量）。
 
 > **评审方已独立复跑本表**（2026-11-27，`91b8580`）：fmt 干净 · clippy 0 警告 ·
 > **test 299 / 299** · doc 0 告警——**与执行方自报的数字一致**。
@@ -890,6 +898,7 @@
 | 2026-11-27 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **空闲核查发现 I1**（见 §8.8）：`docs/tool-call-journey.html` 第 6 步把 `Error` 与 `Aborted` 的性质**说反**、第 3 步三件事顺序写错；同页其余 **9 步与全部数字/规则实测准确**（`3/4` 预算、`32_000` 截断、审批顺序、`is_sequential` 整批语义、7 个源码路径）。**「HTML 两页无门禁保护」由此从理论风险变成已发生事实。** |
 | 2026-11-27 | `91b8580`（**两条基线均未变**——I1 只改 `docs/tool-call-journey.html`，**不在任何基线里**） | 299（未重跑四道门禁；只跑 `cargo test -p rsagent --test docs` ✅ 2/2） | **9.99** | **I1 已完成并核实**（`e0406bf`）：第 6 步的错误语义与第 3 步的顺序**逐句改对**；**执行方另发现 I1 未提的第三处**（「发出」chips 的顺序）——**评审方「顺序不影响可观察事件」的判断被证伪并已在 §8.8 更正**。**🎉 队列清空，无已知待办。** 本轮同时暴露**第三次基线口径缺陷**（`docs/*.html` 不在任何基线里）并已修正（见 §5） |
 | 2026-11-27 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **空闲核查换了个新角度：CLI 界面覆盖普查 → 新增 J1**（见 §8.9）。把 `--help` 的 26 个真实选项与测试的实际引用逐一对照后，发现 **`--anthropic` / `--no-bash` / `--allow-outside-cwd` 三个已文档化的 flag 零行为覆盖**——它们的引用计数为 1，唯一引用就是 `help_lists_the_flags()` 里那个断言「flag 出现在 `--help` 中」的数组。**`--anthropic` 最值得补**：`README.md:121` 承诺会打印 `OPENAI_API_KEY` **或** `ANTHROPIC_API_KEY`，而测试只锁了前者（`cli.rs:342-387`）。**这不是缺陷（三个 flag 实现都正确），是回归保护缺口。** 另发现评审工具自身的坑：**`Get-Content` 在本环境会错误解码 UTF-8**（2,715 行的 `docs/ACTIONS.md` 报 1,493 行），行号一律改用 `read`/`grep`/.NET API |
+| 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **继续 CLI 覆盖普查 → 新增 J2 / J3 / J4**（见 §8.9）。**J2**：`openai.rs:282-286` 写入 `temperature`/`max_tokens` 的四行**没有任何断言**，而 Anthropic 的兄弟测试（`anthropic.rs:781-812`）测了——**删掉这四行，299 个测试全绿**；纯函数单测即可补，已附工单。**J3**：`--thinking` + `--temperature` 在 OpenAI 侧**无护栏**（`main.rs:687-693` 无交叉校验、`openai.rs:282-290` 两个字段各自独立写入），而 Anthropic **有**护栏（`anthropic.rs:315-324`）且 README 只写了 Anthropic 那一半（`README.md:705-709`）——OpenAI reasoning 模型（o 系列 / GPT-5+）**拒绝非默认 temperature**（外部资料，评审方无法实测）。**建议只改文档**：按 model id 建表会腐烂、无条件丢弃会静默忽略用户的 flag。**J4**：`Model.reasoning` 是**只写不读**的公开字段（全树 9 处全是赋值），**不是缺陷**，建议改文档注释 |
 
 > **基线口径（双基线）**：这里记的是**最后一个改动 `crates/`、`.github/` 或 `deny.toml` 的提交**。
 > 查代码基线：`git log -1 --format=%h -- crates/ .github/ deny.toml`。
@@ -901,7 +910,34 @@
 > **而这类缺陷的修复往往只改文档**——G1 与 G2 都只改了 `AGENTS.md`。
 > 只用代码基线，**G1 和 G2 都会被报成「无改动」而永远漏掉**（见 §3.13 与 §5）。
 
-### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-27）
+### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-28）
+
+**状态**：`git log 8ad7456..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
+`8ad7456`，代码基线 `91b8580`，契约文档基线 `4912b27`，工作区只有 `.workbuddy/` 未跟踪文件。
+按 §5 规则**未重跑四道门禁、未改契约文档**。
+
+**本轮做了什么**：接着上一轮的 CLI 普查往下走——上一轮只回答了「**有没有**引用」，
+这一轮回答「**引用是否真的验到了那个 flag 的效果**」。起点是上一轮留下的一个疑点：
+`--temperature` / `--max-tokens` 各有 2 处引用，但其中一处是 `help_lists_the_flags()` 的数组，
+另一处是 `cli.rs:304-327` 的 `tuning_flags_are_accepted()`——**它只断言 exit 成功与 stdout 内容，
+对两个取值本身没有任何断言**。
+
+**产出（见 §8.9）**：
+
+- **J2**（可立即做，约 10 分钟）：`openai.rs:282-286` 写 `temperature`/`max_tokens` 的四行
+  **零断言**，而 Anthropic 的兄弟测试测了。**删掉这四行，299 个测试全绿。** 纯函数单测可补。
+- **J3**（建议只改文档）：`--thinking` + `--temperature` 的组合在 OpenAI 侧**没有护栏**，
+  Anthropic 侧**有**，而 README 只交代了 Anthropic 那一半。**这是本轮唯一有真实用户影响的一条**
+  （对 OpenAI reasoning 模型会得到 400），但评审方**建议不要动代码**——理由见 §8.9，
+  三条都指向本项目自己栽过的坑。
+- **J4**（观察项）：`Model.reasoning` 只写不读。
+
+**顺带更正评审方自己**：`tuning_flags_are_accepted` 这个测试名**是诚实的**（它说的是
+「accepted」，不是「applied」），所以这**不是**「测试因错误原因通过」——
+上一轮 D3 修掉的那类问题不包含它。**缺口是「没有人测 applied」，不是「测试骗人」。**
+这个区分值得记住：**名字准确的弱测试是缺口，名字不准确的弱测试才是缺陷。**
+
+### 上一轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-27）
 
 **状态**：`git log 0bb9459..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
 `0bb9459`，代码基线 `91b8580`，工作区只有 `.workbuddy/` 未跟踪文件。
@@ -2790,6 +2826,113 @@ fn the_anthropic_flag_names_its_own_env_var() {
 **故行号一律以 `read` / `grep` 工具或 .NET API 为准，绝不用 `Get-Content` 计数或定位。**
 这与既有的「不要用 shell 往返编辑 UTF-8 文件」是**同一类风险的两种表现**。
 
+### J2 · OpenAI 的 `build_request_body` **从不测试** `temperature` / `max_tokens`（低优先级 · 补回归保护 · **可立即做**）
+
+**两个兄弟 provider 不对称。** Anthropic 侧有测试：
+`crates/rsagent-ai/src/providers/anthropic.rs:781-812` 的
+`maps_thinking_levels_to_a_budget_below_max_tokens` 用 `body_for(level, max_tokens)` 断言
+`body["temperature"] == 0.5`、thinking 开启时 `body.get("temperature").is_none()`、
+budget 严格小于 `max_tokens`。
+
+OpenAI 侧没有：`crates/rsagent-ai/src/providers/openai.rs:705-740` 的
+`maps_thinking_levels_to_reasoning_effort` **只测 `thinking`**；而
+`openai.rs:282-286` 写入 `temperature` / `max_tokens` 的那四行**没有任何断言**
+（全文件 grep `temperature|max_tokens` 只有 5 处：`:282`、`:283`、`:285`、`:286` 的写入，
+加 `:614` 的 fixture 字段）。
+
+**后果**：删掉 `openai.rs:282-286` 这四行，**299 个测试全绿**。
+
+**工单（约 10 分钟；纯函数单测，无新依赖、无库改动）**：
+
+```rust
+#[test]
+fn a_custom_temperature_and_max_tokens_reach_the_request_body() {
+    let model = test_model();
+    let context = Context::default();
+    let options = StreamOptions {
+        temperature: Some(0.2),
+        max_tokens: Some(512),
+        ..StreamOptions::default()
+    };
+    let body = build_request_body(&model, &context, &options);
+    assert_eq!(body["temperature"], json!(0.2));
+    assert_eq!(body["max_tokens"], json!(512));
+}
+
+#[test]
+fn sampling_knobs_are_absent_unless_set() {
+    let body = build_request_body(&test_model(), &Context::default(), &StreamOptions::default());
+    assert!(body.get("temperature").is_none());
+    assert!(body.get("max_tokens").is_none());
+}
+```
+
+**第二条的反向断言才是价值所在**——它锁住「**只在设置时才发**」，而不只是「发了」。
+
+### J3 · `--thinking` + `--temperature` 在 OpenAI 侧**无护栏**，README 只写了 Anthropic 那一半（**文档缺口 · 建议只改文档**）
+
+**代码事实（评审方逐行读过，可复现）**：
+
+- `crates/rsagent/src/main.rs:687-693` 把 `cli.temperature`、`cli.max_tokens`、`cli.thinking`
+  **一起**放进同一个 `StreamOptions`，**没有交叉校验**——全文件只有 `:105` 一处
+  `requires = "faux"`，**没有任何 `conflicts_with`**。所以这个组合完全可达。
+- `crates/rsagent-ai/src/providers/openai.rs:282-290` 把 `temperature` 与
+  `reasoning_effort` **各自独立**写入 body——两者**可以同时出现**。
+- Anthropic 侧**有**护栏：`crates/rsagent-ai/src/providers/anthropic.rs:315-324` 的注释明写
+  「Extended thinking and a custom temperature are mutually exclusive on the Messages API:
+  with thinking enabled, temperature must stay at its default」，代码在 thinking 开启时
+  **丢掉 temperature**；`anthropic.rs:797` / `:803` / `:812` 三条断言锁住该行为。
+- `README.md:705-709` 原文：「…while Anthropic gets an enabled `thinking` block with a
+  `budget_tokens` derived from the level (capped below `max_tokens`). **With thinking enabled
+  Anthropic requires the default temperature, so a `--temperature` is dropped in that case.**」
+  ——**只交代了 Anthropic 这一半**。
+
+**外部事实（⚠️ 评审方无法实测**：本机无 API key、评审轮次不联网调用真实端点；以下依据外部资料，
+非本项目实测）：OpenAI 的 reasoning 模型（o1/o3/o4、GPT-5 系列）**拒绝非默认 temperature**，
+返回 400 `unsupported_value`。多个独立来源一致：
+[Braintrust 的说明](https://docs.braintrust.dev/kb/temperature-parameter-included-in-gpt-5.md)、
+[repowise 的修复提交](https://github.com/repowise-dev/repowise/commit/489a7fd8a057e03159e6d4fb66f3c0d2c9c1e8e1#1)、
+[notte 的 PR](https://github.com/nottelabs/notte/pull/1446#1)。Braintrust 那条还给出边界：
+**GPT-5.1 及以后只在 `reasoning_effort = none` 时接受 temperature**。
+
+**所以**：`--thinking low --temperature 0.2` 对 OpenAI reasoning 模型 → 400；
+**同一条命令对 Anthropic 正常**。
+
+**为什么建议只改文档、不改代码**（三条理由都指向本项目自己已经栽过的坑）：
+
+1. **按 model id 前缀建表会腐烂**——那正是 E5（写死「230 tests」）、G1（「只在这三处」）、
+   G2（全称断言）三次栽的同一个坑，而模型家族列表比这三者烂得**更快**。
+2. **无条件在 thinking 开启时丢掉 temperature 是错的**——本项目支持任意 `--base-url` 的
+   OpenAI 兼容端点（vLLM / Ollama / 各类网关），它们**同时接受**两者；无条件丢弃等于
+   **静默忽略用户显式给的 flag**，比一个 400 更糟——用户不会知道自己被忽略了。
+3. `Model.reasoning` 这个现成的能力位**目前 CLI 从不设为 true**（见 J4），
+   所以按它做护栏**今天根本不会触发**，等于没修。
+
+**建议**：在 `README.md:705-709` 那段补一句，把 OpenAI 侧说清楚，例如
+「On OpenAI reasoning models (o-series, GPT-5+) a non-default `temperature` is rejected while
+reasoning is active, so `--temperature` is sent as-is — pass it only with models that accept it.」
+**一句话，零风险**，与 README 既有的 Trust boundary 风格一致。
+
+这条同时是「**文档承诺 vs 实际**」类：README 那段把两个协议**并列对照**，
+却只交代了其中一个对这个交互的处理，读者很容易以为两边都管了。
+
+### J4 · `Model.reasoning` 是**只写不读**的公开字段（低优先级 · 一致性）
+
+- 定义：`crates/rsagent-ai/src/types.rs:120-122`，文档注释「Whether the model exposes a
+  reasoning/thinking channel」，`#[serde(default)]`，配套 `with_reasoning()`（`:149-154`）与
+  `without_reasoning()`（`:156-161`）。
+- **全树 grep `\.reasoning|reasoning:` 只有 9 处，全是赋值，没有一处读取**：
+  `types.rs:144`（`openai_compatible()` 默认 `false`）/`:152`/`:159`、`anthropic.rs:43`（`true`）、
+  `faux.rs:96`（`true`）、`openai.rs:615`（**测试 fixture 自称会推理**）、
+  两个 example 里的 `reasoning: false`。
+- **CLI 构造的模型从不设 true**：`crates/rsagent/src/main.rs:607-668` 里没有
+  `.with_reasoning()`——所以 `--anthropic` 用的是 `AnthropicProvider` 自己的模型
+  （`anthropic.rs:43` = `true`），而**所有 OpenAI 兼容模型都是 `false`**。
+- **定性：不是缺陷**——公开元数据字段可以只给调用方看。但它是一个
+  **「文档承诺没有消费者」**的例子：注释说「是否暴露推理通道」，而请求构造完全不看它。
+- **建议二选一**（评审方**不建议为了它动代码**）：要么在文档注释里写明
+  「informational; not consulted when building requests」，要么让 J3 的护栏读它。
+
 ---
 
 ## 9. 已核实无需改动（评审方实测通过）
@@ -2822,6 +2965,9 @@ fn the_anthropic_flag_names_its_own_env_var() {
 | `--model` 在测试里 **0 引用**，是不是漏了覆盖 | 跑 `--faux --model bogus` 与 `--faux --model claude-sonnet-4-20250514`，并回读 `main.rs:664-668`（2026-11-27 22:00） | ✅ **是合理的**：`--faux` 下 model key 被**固定为 `"faux-1"`**（`--model` 被忽略），两种取值都 exit 0；真实 provider 又需要网络。**唯一可离线测的切片与 `--anthropic` 重合**（缺 key 时报哪个变量），已并入 **J1a**。 |
 | 「未知 model id → 拿不到 `context_window` → **压缩静默失效**」（评审方的怀疑） | 读 `types.rs:127-146` 与三个 provider 的 `Model` 构造（2026-11-27 22:00） | ❌ **怀疑不成立**：**窗口由 provider 决定，不由 model id 决定**——`Model::openai_compatible()` 无论 id 是什么都设 `context_window: 128_000` / `max_tokens: 16_384`；`providers/anthropic.rs:41` 设 `200_000`；`faux.rs:94` 设 `128_000`。**不存在「随便传个 model 就关掉压缩」这回事。** |
 | `.env` 能不能改写端点/凭据（首轮 H7 的残留面） | 回读 `main.rs:188-231` 的 `PROTECTED_ENV` 与 README 的信任边界段落（2026-11-27 22:00） | ✅ **文档与实现一致，不构成缺陷**：`const PROTECTED_ENV: &[&str] = &["RSAGENT_BASE_URL", "RSAGENT_USER_CONFIG"];` 会移除**由 `.env` 新引入的**受保护变量并打印一行说明；**`RSAGENT_API_KEY` 故意不在名单**——`README.md:85-93` 就教用户把 key 放进 `.env`，`README.md:655-659` 的表格标出哪两个「Not read from `.env`」，`README.md:662-670` 有 Trust boundary 免责声明。**残留风险已被该声明覆盖，封堵它会破坏文档推荐的主流程。** |
+| `cli.rs:304-327` 的 `tuning_flags_are_accepted` 是不是「**因错误原因通过**」的测试（D3 修过的那类） | 回读该测试全文，并与 D3 的判定标准对照（2026-11-28 02:00） | ❌ **不是**：它断言 exit 成功 + stdout 含 `(faux) you said: hi`，**没有**声称验证了取值。名字是**诚实的**——「accepted」不是「applied」。**D3 修的是「名字/意图与断言不符」，这条不属该类。** 真正的缺口是「**没有人测 applied**」→ 立为 **J2**。 |
+| CLI 是否真的把 `--temperature` / `--max-tokens` / `--thinking` 传进了 `StreamOptions` | 回读 `main.rs:687-693` 并 grep 全文件的 `conflicts_with`/`requires`（2026-11-28 02:00） | ✅ **映射正确**：`api_key`/`temperature`/`max_tokens`/`thinking` 四个字段都来自 `cli`，**无交叉校验**（全文件只有 `:105` 一处 `requires = "faux"`）。**行为是对的，只是没有测试锁住它**——故只立 J2，不记缺陷。 |
+| Anthropic 的「thinking 与自定义 temperature 互斥」护栏是否真实存在且被测 | 回读 `anthropic.rs:315-324` 与 `:781-812` 的三条断言（2026-11-28 02:00） | ✅ **存在且被锁死**：注释明写二者在 Messages API 上互斥，代码在 thinking 开启时**丢掉 temperature**；测试断言 `body["temperature"] == 0.5`（off 时保留）、`body.get("temperature").is_none()`（开启时丢弃）、budget 严格小于 `max_tokens`。**OpenAI 侧没有对应护栏 → J3。** |
 
 > **§2.4 核实的覆盖情况（2026-11-25 汇总）**：九条不变量中，
 > **1 / 2 / 3 / 7 / 8 已逐条实测**（见上表各行）；**5 / 6 由 `tool_conformance.rs` 覆盖，
