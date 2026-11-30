@@ -37,3 +37,8 @@ RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
   高频循环（`Agent::run_turns`、逐工具执行）里做不必要的堆分配。
 - **lint**：禁 `#[allow]`（用 `#[expect(reason = "…")]`）；业务代码禁 `#[cfg]`
   （只在 `platform.rs`）。
+- **「承诺由什么强制」**（`docs/EXTENSIBILITY.md` §8 清单项 + §8.1，2026-11-30 起）：每条写下来的
+  承诺（新依赖的理由 / README 行为 / 决策记录前提），必须能指出**由什么强制**——①编译器
+  （feature flag / 签名 / Cargo 依赖边 / lint 门禁）②测试 ③**没有**。选③就必须补一个测试，或把
+  它改写成①/②。§8.1 另列出**今天已知的③类**（两页 HTML、若干 flag、`Model.reasoning` 等）。
+  **不要写会腐烂的计数/全称断言**（E5/G1/G2 的同一个坑）。
