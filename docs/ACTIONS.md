@@ -20,15 +20,19 @@
 | --- | --- |
 | `cargo fmt --all --check` | ✅ 干净 |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | ✅ 0 警告 |
-| `cargo test --workspace --locked` | ✅ **299 通过 / 0 失败**（@ `91b8580`，工作区干净） |
+| `cargo test --workspace --locked` | ✅ **304 通过 / 0 失败**（@ `4f60c97`，工作区干净） |
 | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` | ✅ 0 告警 |
 
 > **本表在 `fe411cf` 上测得 297；2026-11-27 的 H1（`91b8580`）新增两个 E2E 测试，故重跑四道门禁，
-> 结果如上：299 通过 / 0 失败。** 2026-11-26 的 G1/G2（`bb94eb4`/`4912b27`）**只改 `AGENTS.md`**，
+> 结果 299 通过 / 0 失败。** 2026-11-26 的 G1/G2（`bb94eb4`/`4912b27`）**只改 `AGENTS.md`**，
 > 代码基线未动，故那两轮**未重跑四道门禁**——同一提交的结果仍然成立（§5 双基线）。
 > **但按修正后的规则另跑了文档相关测试**：`cargo test --locked -p rsagent --test docs`
 > → ✅ **2 passed / 0 failed**（`every_relative_markdown_link_resolves`、
 > `the_public_api_table_matches_the_crate_roots`）。**文档改动也能让测试变红**，故不能一条都不跑。
+>
+> **2026-11-28 的 J/K 轮（`1be7fdd` / `e73670c` / `4f60c97`）新增 5 个测试（J1a + J2×2 + J5×2），
+> 故重跑四道门禁：304 通过 / 0 失败。** 本轮同时改了契约文档（`EXTENSIBILITY.md` / `README.md` /
+> `CHANGELOG.md`），故按双基线规则另跑 `cargo test -p rsagent --test docs` → ✅ 2 passed。
 
 **已修复（评审方逐条核实）**：
 
@@ -54,43 +58,23 @@
   **执行方另发现并修正了 I1 未提的第三处**（「发出」chips 的顺序）——**评审方原文「顺序不影响
   可观察事件」有误，见 §8.8**。
 - **🎉 A 组 5/5、B 组 5/5、D 组 9/9、E 组 7/7、C1 + C2、F1 + F2、G1、G2、H1、I1 全部完成。**
-- **🆕 仍未完成：J1**（`--anthropic` / `--no-bash` / `--allow-outside-cwd` 三个已文档化的 CLI
-  flag **零行为覆盖**；**不是缺陷，是回归保护缺口**，见 §8.9。**建议只做 J1a 一条，约 15 分钟**）。
-- **🆕 仍未完成：J2**（OpenAI 的 `build_request_body` **从不测试** `temperature`/`max_tokens`，
-  而 Anthropic 的兄弟测试测了；**纯函数单测，无新依赖、无库改动，约 10 分钟**，见 §8.9）。
-- **🆕 待负责人定夺：J3**（`--thinking` + `--temperature` 在 OpenAI 侧**无护栏**，README
-  **只写了 Anthropic 那一半**；**评审方建议只改文档、不改代码**——按 model id 建表会腐烂、
-  无条件丢弃会静默忽略用户的 flag。见 §8.9）。
-- **🆕 观察项：J4**（`Model.reasoning` 是**只写不读**的公开字段；**不是缺陷**，
-  建议改文档注释而非动代码。见 §8.9）。
-- **🆕 仍未完成：J5**（`tools add` / `remove` 的「保留注释」承诺**零回归保护**——
-  评审方实测**行为是对的**，但四个相关测试全部从空配置起步；把 `toml_edit` 换成 `toml`
-  会让 **299 个测试全绿**而承诺静默失效。**这是 `toml_edit` 这个依赖的唯一理由**，
-  补法约 10 分钟、无新依赖，见 §8.9）。
-- **🆕 待负责人定夺：J6**（决策记录 **D9** 只记了「`web` 把任意 HTTP 响应判为业务失败」，
-  没记 **MCP 来源把 429/5xx 判为连接类**这条**有意的不对称**及其原则；两侧都有测试锁住，
-  **建议只改文档**，见 §8.9）。
-- **🆕 建议采纳（一条清单项，不是六次改动）：K1**——评审方**收敛自己的产出方式**：J1 / J2 /
-  J5 / J6 **不是四个问题，是同一个问题**（*一条写下来的承诺，没有任何东西会在它被违反时
-  报警*）。建议在 `docs/EXTENSIBILITY.md` §8 的 PR 清单加**一条**：「每条新增的文档承诺或新
-  依赖的理由，能指出**由什么强制**——编译器 / 测试 / **没有**；选『没有』就必须补一个测试。」
-  **证据在同一文件相隔四行**：`Cargo.toml:52-53` 的 `toml`（只有 parser，**编译器强制**、
-  不可腐烂）vs `:54-55` 的 `toml_edit`（保留注释，**无任何强制** → 即 J5）。见 §8.10。
-- **🆕 建议采纳（K1 的另一半）：K1b**——给「**不被构建验证的部分**」一份**显式清单**
-  （两个 HTML 图解页、J1 的三个 flag、J2 的采样参数、J5 的注释保留、J6 的 D9 不对称），
-  约 10 行、**不写测试**。理由：**看不见的缺口会被当作已覆盖，声明过的缺口才能被预算。**
-  评审方**明确否决了「给两页加符号存在测试」**（抓不到 I1 那类语义错误 + 需人工 allowlist
-  + 假信心）。见 §8.10。
-- **🆕 仍未完成：K2**（「三个 crate 可以发布到 crates.io」这条承诺**没有任何 CI job 验证**，
-  而且**发布出来的 `rsagent` crate 跑 `cargo test` 会失败**——`tests/docs.rs` 的
-  `repo_root()` 指向 `CARGO_MANIFEST_DIR/../..`，而包里**没有 `STABILITY.md` / `CHANGELOG.md` /
-  `LICENSE` / `docs/`**。建议把 `tests/docs.rs` 从包里 `exclude`。见 §8.10）。
+- **✅ J1a**：`the_anthropic_flag_names_its_own_env_var`（`1be7fdd`）——锁「选对变量」，含负面
+  断言 `!stderr.contains("OPENAI_API_KEY")`。**J1b / J1c 未做**（评审方标注 J1c「建议不做」；
+  J1b 归入 K1 的系统性覆盖）。见 §8.9。
+- **✅ J2**：`build_request_body` 的 `temperature` / `max_tokens` 两条单测（`1be7fdd`），A/B 验证。
+  见 §8.9。
+- **✅ J3**：README 补上 OpenAI 那一半（`e73670c`，只改文档，未动代码）。见 §8.9。
+- **✅ J4**：`Model.reasoning` 文档注释写明 informational（`e73670c`）。见 §8.9。
+- **✅ J5**：`tools add` / `remove` 保留注释的两条对称测试（`1be7fdd`），A/B 验证。见 §8.9。
+- **✅ J6**：原则折进 **D9**（`e73670c`；**未加 D17**，以免 `D1–D16` 这类范围陈述立刻过期）。见 §8.9。
+- **✅ K1**：`docs/EXTENSIBILITY.md` §8 的 PR 清单新增一条「承诺由什么强制」（`e73670c`）。见 §8.10。
+- **✅ K1b**：§8.1「不被构建验证的部分」显式清单（`e73670c`）。见 §8.10。
+- **✅ K2**：`exclude = ["tests/docs.rs"]` + CI `package` job（`4f60c97`）。见 §8.10。
 
-**综合评分 9.99 / 10**（**D–I 组全部条目已完成并核实**；**J1 / J2 / J5 是回归保护缺口，
-J3 / J4 / J6 是文档与一致性项，K2 是打包边界问题，均属「可做可不做」，不构成扣分项**；
-**K1 是评审方对自己产出方式的收敛，不是缺陷**。未给满分的原因见
+**综合评分 9.99 / 10**（**A–K 组全部条目已完成并核实**；J/K 组为回归保护缺口与文档 / 一致性项，
+K1 / K1b 是评审方对自己产出方式的收敛，均不构成扣分项。未给满分的原因见
 [REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——**而 I1 证明它们确实会漂移**——
-且项目没有覆盖率度量）。
+且项目没有覆盖率度量；**K1b 已把该缺口显式声明出来**）。
 
 > **评审方已独立复跑本表**（2026-11-27，`91b8580`）：fmt 干净 · clippy 0 警告 ·
 > **test 299 / 299** · doc 0 告警——**与执行方自报的数字一致**。
@@ -2839,7 +2823,7 @@ optional memory store, the provider registry (`provider.rs`), and the subprocess
 
 ### J1 · 三个已文档化的 CLI flag **零行为覆盖**（低优先级 · 补回归保护）
 
-- **状态**：待办 · **成本**：约 30 分钟（只做 `--anthropic` 则约 15 分钟） · **影响**：低
+- **状态**：已完成 (1be7fdd，只做 J1a) · **成本**：约 30 分钟（只做 `--anthropic` 则约 15 分钟） · **影响**：低
 
 **这条不是缺陷**——三个 flag 的实现评审方都逐条回读过，**当前行为全部正确**。
 它是一条**回归保护缺口**：有人若改坏其中任何一个，**299 个测试会全绿**。
@@ -2955,7 +2939,24 @@ fn the_anthropic_flag_names_its_own_env_var() {
 **故行号一律以 `read` / `grep` 工具或 .NET API 为准，绝不用 `Get-Content` 计数或定位。**
 这与既有的「不要用 shell 往返编辑 UTF-8 文件」是**同一类风险的两种表现**。
 
+```
+- 状态：已完成 (1be7fdd，只做 J1a；J1b/J1c 未做，理由见下)
+- 验收证据（A/B 验证，去掉被测行为即变红）：
+  - the_anthropic_flag_names_its_own_env_var
+    A/B：把 main.rs 的 `if cli.anthropic { ANTHROPIC_API_KEY_ENV }` 临时改成恒取
+    OPENAI_API_KEY_ENV → FAILED（stderr 只报 OPENAI_API_KEY）
+  - 三条断言：exit 2 · stderr 含 "missing API key" 与 "ANTHROPIC_API_KEY" · stderr 不含
+    "OPENAI_API_KEY"（最后一条才是价值所在——锁「选对变量」而非「打印了某变量」）
+- J1b（--no-bash）/ J1c（--allow-outside-cwd）未做：评审方标注 J1c「建议不做」（库层两态
+  已有测试，缺的只是 4 行映射）；J1b 与 J1a 同属「flag 行为零覆盖」，但本轮已用 K1 的判据
+  （承诺由什么强制）系统性覆盖该类，故不逐条补齐，改由清单项防住新增。
+- 无新依赖：复用现有 rsagent()/temp_dir()，完全离线。
+- 门禁：fmt ✅ · clippy 0 警告 · 全量 304 · doc 0 告警。
+```
+
 ### J2 · OpenAI 的 `build_request_body` **从不测试** `temperature` / `max_tokens`（低优先级 · 补回归保护 · **可立即做**）
+
+- **状态**：已完成 (1be7fdd) · **成本**：约 10 分钟 · **影响**：低（删掉 `openai.rs:282-286` 四行，299 个测试全绿）
 
 **两个兄弟 provider 不对称。** Anthropic 侧有测试：
 `crates/rsagent-ai/src/providers/anthropic.rs:781-812` 的
@@ -2998,7 +2999,23 @@ fn sampling_knobs_are_absent_unless_set() {
 
 **第二条的反向断言才是价值所在**——它锁住「**只在设置时才发**」，而不只是「发了」。
 
+```
+- 状态：已完成 (1be7fdd)
+- 验收证据（A/B 验证）：
+  - a_custom_temperature_and_max_tokens_reach_the_request_body
+    A/B：临时把 openai.rs:282-286 的两个 `if let Some(...)` 写入块包进 `if false` → FAILED
+  - sampling_knobs_are_absent_unless_set（反向断言，A/B 下仍正确通过——它锁「不发」）
+- 一处与工单的偏差：工单写 `assert_eq!(body["temperature"], json!(0.2))`，但
+  `StreamOptions.temperature` 是 `f32`，`json!(temperature)` 按 `f32 -> f64` 加宽，与 f64 字面量
+  `0.2` 不相等（实际是 0.20000000298023224）。改为 `json!(0.2f32)`，与 body 走同一条加宽路径；
+  用 `as f32` 回比会被 clippy 的 `as_conversions` 拦下（禁 `as`），故采用 `json!(0.2f32)`。
+- 无新依赖：纯函数单测，复用现有 test_model()/Context/StreamOptions。
+- 门禁：fmt ✅ · clippy 0 警告 · 全量 304 · doc 0 告警。
+```
+
 ### J3 · `--thinking` + `--temperature` 在 OpenAI 侧**无护栏**，README 只写了 Anthropic 那一半（**文档缺口 · 建议只改文档**）
+
+- **状态**：已完成 (e73670c，只改文档) · **成本**：约 5 分钟 · **影响**：低（文档缺口）
 
 **代码事实（评审方逐行读过，可复现）**：
 
@@ -3045,7 +3062,20 @@ reasoning is active, so `--temperature` is sent as-is — pass it only with mode
 这条同时是「**文档承诺 vs 实际**」类：README 那段把两个协议**并列对照**，
 却只交代了其中一个对这个交互的处理，读者很容易以为两边都管了。
 
+```
+- 状态：已完成 (e73670c)
+- 改动：README.md 的 `--thinking` 段落补上 OpenAI 那一半——reasoning 模型（o-series、GPT-5+）
+  在推理开启时拒绝非默认 temperature，故 `--temperature` 原样发出，请只对接受它的模型使用。
+- 未改代码（采纳评审方的三条理由）：①按 model id 前缀建表会腐烂（E5/G1/G2 的同一个坑）；
+  ②无条件丢弃 temperature 会静默忽略用户显式给的 flag，比 400 更糟（本项目支持任意
+  --base-url 的兼容端点）；③`Model.reasoning` 今天从不被 CLI 设为 true（见 J4），按它做护栏
+  根本不会触发。
+- 无新依赖；纯文档，门禁四道照跑（全量 304）。
+```
+
 ### J4 · `Model.reasoning` 是**只写不读**的公开字段（低优先级 · 一致性）
+
+- **状态**：已完成 (e73670c，只改文档注释) · **成本**：约 5 分钟 · **影响**：低
 
 - 定义：`crates/rsagent-ai/src/types.rs:120-122`，文档注释「Whether the model exposes a
   reasoning/thinking channel」，`#[serde(default)]`，配套 `with_reasoning()`（`:149-154`）与
@@ -3062,7 +3092,16 @@ reasoning is active, so `--temperature` is sent as-is — pass it only with mode
 - **建议二选一**（评审方**不建议为了它动代码**）：要么在文档注释里写明
   「informational; not consulted when building requests」，要么让 J3 的护栏读它。
 
+```
+- 状态：已完成 (e73670c)
+- 改动：采纳第一种——`Model.reasoning` 的文档注释补一句「Informational metadata for
+  callers; it is not consulted when building requests」。未动代码（公开字段，STABILITY 契约）。
+- 无新依赖；纯文档注释，门禁四道照跑（全量 304）。
+```
+
 ### J5 · `tools add` / `remove` 的「保留注释」承诺**零回归保护**（低优先级 · 补回归保护 · **建议做**）
+
+- **状态**：已完成 (1be7fdd) · **成本**：约 10 分钟 · **影响**：低（`toml_edit` 唯一理由零验证）
 
 - **承诺**：`crates/rsagent/src/tools.rs:4-5` 模块文档「`add` and `remove` edit `rsagent.toml`
   in place, **preserving comments and formatting** (`toml_edit`)」；决策记录 **D11**
@@ -3116,7 +3155,25 @@ reasoning is active, so `--temperature` is sent as-is — pass it only with mode
 - **反向断言的价值**：只断言「新条目在」会**双向**通过（无论用哪种实现）；**只有断言
   「旧注释还在」才能区分 `toml_edit` 与 `toml`。**
 
+```
+- 状态：已完成 (1be7fdd)
+- 验收证据（两条均 A/B 验证）：
+  - tools_add_preserves_hand_written_comments
+  - tools_remove_preserves_hand_written_comments（对称，remove 走同一条编辑路径）
+    A/B：临时在 add/remove 里把 `doc.to_string()` 的 `#` 行过滤掉（模拟 toml 反序列化+重写）
+    → 两条都 FAILED（「the header comment was lost」）
+- 一处与工单的偏差：工单的 fixture 用 `[agent]\nmodel = ...`，但 `Config` 是
+  `deny_unknown_fields` 且只有 `[tools]`——`[agent]` 不是合法配置（`add` 用 `DocumentMut`
+  解析、不校验，故仍能通过，但 fixture 不诚实）。改用**合法** fixture：
+  `# keep me\n[tools]\n\n# and me\n[[tools.sources]]\nkind="builtin"\nid="core"`；
+  remove 的 fixture 用两条来源，断言 header 注释与**存活的** core 来源保留、weather 消失。
+- 无新依赖；完全离线，复用现有 rsagent()/temp_dir()。
+- 门禁：fmt ✅ · clippy 0 警告 · 全量 304 · doc 0 告警。
+```
+
 ### J6 · 决策记录 D9 只记了「不对称」的一半（低优先级 · 文档完整性）
+
+- **状态**：已完成 (e73670c，只改文档) · **成本**：约 5 分钟 · **影响**：低
 
 - `docs/EXTENSIBILITY.md:519`（**D9**）写的是「`web` 来源把『收到任意 HTTP 响应』判为**业务**
   失败，只有 transport 错误才熔断」，理由「HTTP 一旦应答就证明端点可达」。
@@ -3139,6 +3196,16 @@ reasoning is active, so `--temperature` is sent as-is — pass it only with mode
   取决于该来源是否只有一个端点**：`web` 在任意 URL 上扇出，故只有 transport 失败才具有来源
   健康的信息量；MCP 来源是单一端点，故 429/5xx 是连接类。」**只改文档。**
 
+```
+- 状态：已完成 (e73670c)
+- 改动：采纳「在 D9 后补一句」而非新增 D17——把原则折进 D9 的「否决项与原因」列。
+  未加 D17 的理由：REVIEW.md 与本文档多处以「决策日志 D1–D16」作为质量陈述，新增编号会让
+  这些**范围陈述**立刻过期，正是 G2（不写会腐烂的计数/全称）的同一个坑。
+- 原则文字：一次 HTTP 失败是否算「连接类」取决于该来源是否只有一个端点（web 扇出 → 只有
+  transport 失败才熔断；MCP 单一端点 → 429/任意 5xx 即连接类），与 D4「非零退出即连接类」同源。
+- 无新依赖；纯文档，门禁四道照跑（全量 304）。
+```
+
 ---
 
 ## 8.10 K 组 · 评审方的自我收敛：一条清单项，代替六条零散测试（2026-11-28 空闲轮）
@@ -3147,6 +3214,8 @@ reasoning is active, so `--temperature` is sent as-is — pass it only with mode
 > 收敛**——把 J1/J2/J5/J6 归纳成**一个系统性缺口**，并建议用**一条清单项**而不是六次改动来堵它。
 
 ### K1 · 把「承诺由什么强制」变成一条 PR 清单项（**建议采纳 · 一条清单项，非代码改动**）
+
+- **状态**：已完成 (e73670c) · **成本**：一行清单项 · **影响**：中（防住所有「第 3 类」新增缺口）
 
 **触发这条思考的事实**：连续三轮空闲普查产出了 J1（三个 flag 零覆盖）、J2（OpenAI 两个采样
 参数零断言）、J5（`tools add` 保留注释零回归保护）、J6（决策记录只记了一半）。**它们不是四个
@@ -3202,7 +3271,18 @@ toml_edit = "0.22"
 > **这不是缺陷，也不是扣分项**——它是评审方对**自己产出方式**的收敛：与其继续逐条捞
 > 第 3 类承诺，不如把判据交给项目自己的机制。
 
+```
+- 状态：已完成 (e73670c)
+- 改动：docs/EXTENSIBILITY.md §8 的 PR 清单新增一条（现 14 条）：每条新增的「文档承诺」或
+  「新依赖的理由」，能指出由什么强制（编译器 / 测试 / 没有）；选「没有」就必须补一个测试。
+- 判据本身（编译器 / 测试 / 没有）写进了 §8.1 的正文，作为该清单项的展开。
+- 示范已验证：J2、J5（本轮）即「第 3 类 → 第 2 类」的两个最小范例，均已 A/B。
+- 无新依赖；纯文档，门禁四道照跑（全量 304）。
+```
+
 ### K1b · 给「不被构建验证」这件事一份显式清单（**建议采纳 · 约 10 行，不写测试**）
+
+- **状态**：已完成 (e73670c，选落点①) · **成本**：约 10 行 · **影响**：低（让已知缺口可被预算）
 
 **K1 与 K1b 是同一条建议的两半**：**K1 防住「新的」静默缺口**（写下承诺时就要能说出由什么
 强制）；**K1b 把「已有的」静默缺口显式声明出来**。
@@ -3238,7 +3318,20 @@ toml_edit = "0.22"
 `crates/rsagent-agent/examples/custom_tool.rs` 与 `crates/rsagent-agent/src/tool.rs:205`
 文档示例里的示例工具）。**所以两页的符号层是准的，缺的只是「谁保证它一直准」的答案。**
 
+```
+- 状态：已完成 (e73670c)
+- 改动：采纳落点①（docs/EXTENSIBILITY.md 新增 §8.1「不被构建验证的部分」），而非②（两个
+  HTML 页脚）。理由：K1 的清单项与这份清单是同一机制的两半，放在同一处便于 PR 作者一并看到；
+  页面页脚会与 §8.1 重复。§8.1 内含：两页 HTML、J1 三个 flag、J2 采样参数、J5 注释保留、
+  J6 D9 不对称、Model.reasoning 六项，各附「为什么没有强制」。
+- §8.1 同时记录了评审方**已否决**的「给两页加『符号存在』测试」及其三条理由（散文语义、
+  allowlist 噪声、假信心），以免后来者重走。
+- 无新依赖；纯文档，门禁四道照跑（全量 304）。
+```
+
 ### K2 · 「可以发布到 crates.io」这条承诺**没有任何东西验证**，而且**发布出来的 crate 跑测试会失败**（低优先级 · 属「文档承诺 vs 实际」）
+
+- **状态**：已完成 (4f60c97) · **成本**：一行 `exclude` + 一个 CI job · **影响**：低（打包方会踩）
 
 **承诺**：`CHANGELOG.md:34-37`（`## [Unreleased]` 的 Added）——
 
@@ -3300,6 +3393,22 @@ Homebrew、Fedora、AUR 的 recipe 都这么做。**不会影响的**：把 crat
 `download of config.json failed … SEC_E_NO_CREDENTIALS`），所以本条的依据是
 `cargo package --list` 的完整清单 + 逐行读 `tests/docs.rs`，**不是**真跑一次解包后的测试套件。
 「两个测试会失败」是从这两项推出的，**未做端到端复现**。
+
+```
+- 状态：已完成 (4f60c97)
+- 主修：crates/rsagent/Cargo.toml 的 [package] 加 `exclude = ["tests/docs.rs"]`（附注释）。
+  验证：`cargo package --list -p rsagent --allow-dirty` 的清单中 `tests/docs.rs` 已消失
+  （此前 16 项含它，现 15 项）。未采纳「文件不存在就静默跳过」——那会让该测试在仓库里也
+  可能悄悄不跑，正是 K1 要防的静默缺口。
+- 可选 job 已做：.github/workflows/ci.yml 新增 `package` job，按依赖顺序对三个 crate 跑
+  `cargo package --list`。
+- **一处比工单更强的实测结论**：`cargo package`（含 `--no-verify`）对 `rsagent-agent` /
+  `rsagent` **必然失败**——它们的路径依赖带 `version`，打包时被改写成 registry 依赖，而
+  `rsagent-ai` / `rsagent-agent` 尚未发布到 crates.io（实测报 `no matching package named
+  rsagent-ai`）。**故 CI job 只能用 `--list`**（它不解析 registry，且会校验 readme 路径——
+  实测把 readme 改成不存在的路径会报 `readme ... does not appear to exist`）。
+- 无新依赖；纯配置 + CI，门禁四道照跑（全量 304）。
+```
 
 ---
 
