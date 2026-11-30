@@ -110,6 +110,27 @@ jobs:
           cargo run --locked -p rsagent-agent --example end_to_end
           cargo run --locked -p rsagent-ai --example custom_provider
 
+  # `cargo package --list` catches packaging regressions a build never sees: a wrong `readme`
+  # path (validated here), a file silently dropped from the crate. A full `cargo package`
+  # (with or without `--verify`) cannot run until the path dependencies are published to
+  # crates.io, so `--list` is the safe, offline check. See ACTIONS K2.
+  # `cargo package --list` 抓的是构建看不到的打包回归：readme 路径写错（此处会校验）、文件被
+  # 悄悄漏掉。在路径依赖发布到 crates.io 之前，完整的 `cargo package`（无论是否 `--verify`）
+  # 都无法运行，故用离线的 `--list`。见 ACTIONS K2。
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - name: Check each crate packages cleanly
+        run: |
+          cargo package --list -p rsagent-ai
+          cargo package --list -p rsagent-agent
+          cargo package --list -p rsagent
+
   # A RUSTSEC advisory against the reqwest/rustls/tokio chain would otherwise go unnoticed.
   # The policy lives in deny.toml; only the `advisories` check runs, so no license allow-list
   # is needed. 依赖链一旦出 RUSTSEC 公告，否则项目不会知道。策略见 deny.toml；只跑

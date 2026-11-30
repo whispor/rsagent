@@ -9,6 +9,11 @@ description = "A minimal Rust coding agent CLI"
 keywords = ["agent", "cli", "llm", "coding-assistant", "ai"]
 categories = ["command-line-utilities", "development-tools"]
 readme = "../../README.md"
+# `tests/docs.rs` asserts workspace-wide invariants (it reads `STABILITY.md` and the other
+# crates' sources), so it cannot run from inside a published package, where `../..` is the
+# registry rather than the repo. Excluding it keeps `cargo test` green for packagers
+# (nixpkgs, Debian, …) who build from the published source; it still runs in the workspace.
+exclude = ["tests/docs.rs"]
 
 [[bin]]
 name = "rsagent"
