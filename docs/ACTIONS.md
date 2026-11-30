@@ -81,10 +81,14 @@
   约 10 行、**不写测试**。理由：**看不见的缺口会被当作已覆盖，声明过的缺口才能被预算。**
   评审方**明确否决了「给两页加符号存在测试」**（抓不到 I1 那类语义错误 + 需人工 allowlist
   + 假信心）。见 §8.10。
+- **🆕 仍未完成：K2**（「三个 crate 可以发布到 crates.io」这条承诺**没有任何 CI job 验证**，
+  而且**发布出来的 `rsagent` crate 跑 `cargo test` 会失败**——`tests/docs.rs` 的
+  `repo_root()` 指向 `CARGO_MANIFEST_DIR/../..`，而包里**没有 `STABILITY.md` / `CHANGELOG.md` /
+  `LICENSE` / `docs/`**。建议把 `tests/docs.rs` 从包里 `exclude`。见 §8.10）。
 
 **综合评分 9.99 / 10**（**D–I 组全部条目已完成并核实**；**J1 / J2 / J5 是回归保护缺口，
-J3 / J4 / J6 是文档与一致性项，均属「可做可不做」，不构成扣分项**；**K1 是评审方对自己产出
-方式的收敛，不是缺陷**。未给满分的原因见
+J3 / J4 / J6 是文档与一致性项，K2 是打包边界问题，均属「可做可不做」，不构成扣分项**；
+**K1 是评审方对自己产出方式的收敛，不是缺陷**。未给满分的原因见
 [REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——**而 I1 证明它们确实会漂移**——
 且项目没有覆盖率度量）。
 
@@ -921,6 +925,7 @@ J3 / J4 / J6 是文档与一致性项，均属「可做可不做」，不构成�
 | 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **审计决策记录 D1–D16 → 新增 J5 / J6**（见 §8.9）。**J5**：`tools add`/`remove` 的「保留注释」承诺（`crates/rsagent/src/tools.rs:4-5` + 决策记录 **D11**）**零回归保护**——评审方**实测行为是对的**（带 3 条注释 + 空行 + 刻意排序的 `rsagent.toml`，跑一次 `tools add` 后**全部原样保留**），但 `cli.rs` 四个相关测试（`:1471`/`:1507`/`:1548`/`:1586`）**全部从空配置或无注释的最小配置起步**，`crates/rsagent/src/tools.rs` 自身零测试——**把 `toml_edit` 换成 `toml` 会让 299 个测试全绿而承诺静默失效**。**这是 `toml_edit` 这个依赖的唯一理由**，而北极星①是「更少依赖」，故它正是未来最小化时第一个被清掉的东西；工单约 10 分钟、无新依赖。**J6**：决策记录 **D9** 只记了「`web` 把任意 HTTP 响应判为业务失败」，没记 **MCP 来源把 429/5xx 判为连接类**这条**有意的不对称**（`mcp_http.rs:239-247` vs `web.rs:305-312`）及其原则（**来源只有一个端点时，失败才有来源健康的信息量**）；两侧都有测试锁住，**建议只改文档**。同轮另核实 **D1**（全仓库 `Cargo.toml` 无 `crate-type`/`cdylib`）、**D10**（`crates/rsagent-agent/src/event.rs:15-22` 的 `#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]`）、**D12**（`crates/rsagent-agent/src/breaker.rs:45/47/251/260-261` 的墙钟秒还原 + 4 条测试）**均成立** |
 | 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **K1 的另一半 → 新增 K1b**（见 §8.10）。K1 防住**新的**静默缺口，K1b 把**已有的**显式声明出来：给「不被构建验证的部分」一份清单（两个 HTML 图解页、J1 的三个 flag、J2 的采样参数、J5 的注释保留、J6 的 D9 不对称），约 10 行、**不写测试**——**看不见的缺口会被当作已覆盖，声明过的缺口才能被预算**。**评审方明确考虑并否决了「给两页加符号存在测试」**：①抓不到 I1 那类**散文语义**错误（符号一个都没错）；②两页共 **149 个 `<code>` 片段**，按「像标识符」筛出 **45 个候选**，其中 `biased`/`content`/`continue`/`details`/`terminate`/`Start`/`Done`/`Error` 等是字段名或代码片段，**需要人工 allowlist**；③**人工 allowlist 就是快照、会腐烂**（E5/G1/G2 那条教训），且会让两页**看起来受保护**，制造**假信心**——比没有测试更糟。**实测正面结果**：45 个候选**今天全部真实存在**（含 `word_count`，出自 `crates/rsagent-agent/examples/custom_tool.rs` 与 `tool.rs:205` 的文档示例）——**两页的符号层是准的，缺的只是「谁保证它一直准」** |
 | 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **评审方收敛产出方式 → 新增 K1**（见 §8.10）。连续三轮的空闲普查产出了 J1 / J2 / J5 / J6，本轮认定**它们不是四个问题，是同一个问题**——*一条被写下来的承诺，没有任何东西会在它被违反时报警*。**证据在同一文件相隔四行**：`Cargo.toml:52-53` 的 `toml = { default-features = false, features = ["parse"] }`（注释「只需要 parser；`display` 会带来一个我们从不使用的 writer」——评审方**核实属实**：全树 `toml::` 只有 `from_str` 两次、零 `to_string`；**且 feature flag 让它成为编译期性质，误用即编译错误、不可腐烂**）vs `:54-55` 的 `toml_edit`（保留注释——**行为对但无任何强制**，即 J5）。**建议在 `docs/EXTENSIBILITY.md` §8 的 PR 清单加一条**：每条新增的文档承诺或新依赖理由，能指出**由什么强制**——编译器 / 测试 / **没有**；选「没有」就必须补一个测试。该判据也解释了 §2.4 不变量 1/2/3/7/8 为何从不出问题（全属编译器强制类）。同轮另核实 **`reqwest` 的 `rustls-tls` 生效**（锁文件里**无 `native-tls`/`openssl`**，只有 `rustls`/`ring`）与**依赖规模 178 个包**（文档未写死此数） |
+| 2026-11-30 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **空闲核查换第三条线：打包承诺 → 新增 K2**（见 §8.10）。`CHANGELOG.md:34-37` 承诺「三个 crate 可以打包并发布到 crates.io」——**元数据那半属实**（三 crate 的 `description`/`keywords`/`categories`/`readme` 齐全；`Cargo.toml:23-24` 路径依赖带 `version = "0.1.0"`），**但 CI 五个 job（`check`/`docs`/`msrv`/`examples`/`audit`）里没有一个跑 `cargo package`**；且 `cargo package --list -p rsagent` 的清单**不含 `STABILITY.md` / `CHANGELOG.md` / `LICENSE` / `docs/`**，而 `crates/rsagent/tests/docs.rs:14-16` 的 `repo_root()` 指向 `CARGO_MANIFEST_DIR/../..` → **发布出来的 crate 跑 `cargo test` 时 `the_public_api_table_matches_the_crate_roots` 会 panic、`every_relative_markdown_link_resolves` 会因包内 README 的六个相对链接全部悬空而失败**（且它会扫 registry 里其他 crate 的 markdown，结果取决于本机缓存）。**`cargo publish` 不会发现**（package 的校验是构建不是测试）。建议 `crates/rsagent/Cargo.toml` 加 `exclude = ["tests/docs.rs"]`（它是工作区完整性测试，不是 crate 测试）。**验证边界**：本机 `cargo package` 因无 registry 凭据无法完成，依据是 `--list` 清单 + 逐行读源码，**未端到端复现** |
 
 > **基线口径（双基线）**：这里记的是**最后一个改动 `crates/`、`.github/` 或 `deny.toml` 的提交**。
 > 查代码基线：`git log -1 --format=%h -- crates/ .github/ deny.toml`。
@@ -932,7 +937,26 @@ J3 / J4 / J6 是文档与一致性项，均属「可做可不做」，不构成�
 > **而这类缺陷的修复往往只改文档**——G1 与 G2 都只改了 `AGENTS.md`。
 > 只用代码基线，**G1 和 G2 都会被报成「无改动」而永远漏掉**（见 §3.13 与 §5）。
 
-### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-28 · 第四轮）
+### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-30 · 第五轮）
+
+**状态**：`git log 6e40649..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
+`6e40649`，代码基线 `91b8580`，契约文档基线 `4912b27`，工作区只有 `.workbuddy/` 未跟踪文件。
+按 §5 规则**未重跑四道门禁、未改契约文档**。
+（**watch 标记仍停在 `c3b3da04…`/`eba3d2fd…`**，而评审方最新哈希是 `1cc536a7…`/`9c8caf09…`
+——执行方已**连续十版以上未读**。）
+
+**本轮不再重复同一串状态命令**（运行时已就「重复完全相同的工具调用」告警一次），改为**沿一条
+新线核查**：`CHANGELOG.md` 里那条**最具体、最容易验证**的承诺——「三个 crate 可以打包并发布到
+crates.io」。**结果见 §8.10 K2**：元数据那一半属实（三个 crate 的
+`description`/`keywords`/`categories`/`readme` 齐全、路径依赖带 `version`），**但没有任何 CI job
+跑过 `cargo package`**，而且**发布出来的 `rsagent` crate 跑 `cargo test` 会失败**——
+`tests/docs.rs` 的 `repo_root()` 指向包外，而 `STABILITY.md` / `CHANGELOG.md` / `LICENSE` /
+`docs/` **都不在包里**。
+
+**评分不变（9.99）**：K2 只影响在 published / vendored 源码上跑测试的打包方，**不影响把 crate
+当依赖的用户**，也不影响 `cargo publish` 本身（它的校验是构建，不是测试）。
+
+### 上一轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-28 · 第四轮）
 
 **状态**：`git log c02d845..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
 `c02d845`，代码基线 `91b8580`，契约文档基线 `4912b27`，工作区只有 `.workbuddy/` 未跟踪文件。
@@ -3214,6 +3238,69 @@ toml_edit = "0.22"
 `crates/rsagent-agent/examples/custom_tool.rs` 与 `crates/rsagent-agent/src/tool.rs:205`
 文档示例里的示例工具）。**所以两页的符号层是准的，缺的只是「谁保证它一直准」的答案。**
 
+### K2 · 「可以发布到 crates.io」这条承诺**没有任何东西验证**，而且**发布出来的 crate 跑测试会失败**（低优先级 · 属「文档承诺 vs 实际」）
+
+**承诺**：`CHANGELOG.md:34-37`（`## [Unreleased]` 的 Added）——
+
+> **Publishable crate metadata** — each crate declares `keywords`, `categories`, and a
+> `readme`, and the intra-workspace path dependencies now carry a `version`, so the three
+> crates can be packaged and published to crates.io (in order: `rsagent-ai`,
+> `rsagent-agent`, `rsagent`).
+
+**元数据那一半属实**（评审方逐项核实）：三个 crate 的 `Cargo.toml` 都声明了
+`description` / `keywords` / `categories` / `readme = "../../README.md"`；
+`Cargo.toml:23-24` 的 `rsagent-ai` / `rsagent-agent` 路径依赖**都带 `version = "0.1.0"`**；
+workspace 版本 `0.1.0`（`Cargo.toml:10`），三个 crate 用 `version.workspace = true`。
+`cargo package --list` 也确实把 `../../README.md` 收进了包（`README.md` 出现在清单里）。
+
+**但没有任何 CI job 跑过 `cargo package`**：`.github/workflows/ci.yml` 的 job 只有
+`check`、`docs`、`msrv`、`examples`、`audit`。
+
+**而且发布出来的 crate，测试套件是坏的**：
+
+- `cargo package --list -p rsagent` 的完整清单只有：
+  `.cargo_vcs_info.json`、`Cargo.lock`、`Cargo.toml`、`Cargo.toml.orig`、`README.md`、
+  `src/{breakers,config,fs,input,log,main,render,session,tools}.rs`、`tests/cli.rs`、
+  `tests/docs.rs`。
+  **没有 `STABILITY.md`、没有 `CHANGELOG.md`、没有 `LICENSE`、没有 `docs/`。**
+- `crates/rsagent/tests/docs.rs:14-16` 的 `repo_root()` 是
+  `Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")`。在从 crates.io 解开的包里，
+  这是 registry 的 `src/` 目录（`cargo vendor` 布局下则是 vendor 目录的上一级），
+  **不是仓库根**。
+- 于是 `the_public_api_table_matches_the_crate_roots`（`:165`）的
+  `fs::read_to_string(root.join("STABILITY.md")).expect("read STABILITY.md")` → **panic**。
+- `every_relative_markdown_link_resolves`（`:80`）会 walk `../..`：它**必然扫到包内那份
+  `README.md`**（包目录是 `../..` 的后代），而 README 的六个相对链接
+  （`STABILITY.md`、`CHANGELOG.md`、`LICENSE`、`docs/ARCHITECTURE.md`、
+  `docs/EXTENSIBILITY.md`、`docs/tool-call-journey.html`）**目标全都不在包里** → **失败**；
+  同时它还会扫到 registry 里**其他所有 crate** 的 markdown，**结果取决于用户机器上缓存了
+  哪些 crate**。
+
+**为什么 `cargo publish` 不会发现它**：`cargo package` 的校验是**构建**，不是 `cargo test`。
+
+**谁会真的踩到**：在 vendored / published 源码上跑 `cargo test` 的打包方——nixpkgs、Debian、
+Homebrew、Fedora、AUR 的 recipe 都这么做。**不会影响的**：把 crate 当依赖用的普通用户
+（不会跑它的测试），以及 `cargo publish` 本身（会成功）。
+
+**建议（两条，都很小）**：
+
+1. **主修**：把 `tests/docs.rs` 从 `rsagent` 的包里排除——它是**工作区完整性测试**，不是
+   crate 测试（它读 `STABILITY.md` 和 `crates/rsagent-ai/src/lib.rs`）。在
+   `crates/rsagent/Cargo.toml` 的 `[package]` 加一行 `exclude = ["tests/docs.rs"]`，
+   并加一句注释说明理由。
+2. **可选**：CI 加一个 `package` job，按依赖顺序对三个 crate 跑 `cargo package --allow-dirty`。
+   它抓不到本条的测试失败，但能抓住 readme 路径、漏文件这类**打包**回归。
+
+**为什么不建议「文件不存在就静默跳过」**：那会让这个测试**在仓库里也可能悄悄不跑**，
+正是 K1 要防的那类静默缺口。（若坚持让该测试留在包里，正确做法是让 `repo_root()` 能识别
+两种布局，并在包内**明确报错**说「此测试只能在仓库里跑」——但排除更简单，也符合
+「一条明显路径」。）
+
+**评审方的验证边界**：`cargo package` 在本机**无法完成**（需要 registry 索引，报
+`download of config.json failed … SEC_E_NO_CREDENTIALS`），所以本条的依据是
+`cargo package --list` 的完整清单 + 逐行读 `tests/docs.rs`，**不是**真跑一次解包后的测试套件。
+「两个测试会失败」是从这两项推出的，**未做端到端复现**。
+
 ---
 
 ## 9. 已核实无需改动（评审方实测通过）
@@ -3264,6 +3351,8 @@ toml_edit = "0.22"
 | `Cargo.toml:44-48`：`reqwest` 用 `rustls-tls` 而非默认 TLS | 查 `Cargo.lock` 是否有 `native-tls`/`openssl`（2026-11-28） | ✅ **成立**——**`native-tls` 与 `openssl` 均不在锁文件里**，只有 `rustls` 与 `ring`；`default-features = false` 生效。同为**编译期/依赖图强制** |
 | 依赖规模（北极星①「更少依赖」） | 数 `Cargo.lock` 的 `[[package]]` 条目（2026-11-28） | ✅ **178 个包**（含全部传递依赖）。**文档里没有任何地方写死这个数字**——符合「不要写快照」的教训 |
 | 两个 HTML 图解页里的**符号**是否真实存在 | 提取两页全部 `<code>` 片段并按「像标识符」筛选后逐一回查（2026-11-28） | ✅ **成立**——两页共 **149 个 `<code>` 片段**（`tool-call-journey.html` 82 / `approval-and-fence.html` 67），筛出 **45 个候选标识符**，**全部真实存在**（含 `word_count`，出自 `crates/rsagent-agent/examples/custom_tool.rs` 与 `crates/rsagent-agent/src/tool.rs:205` 的文档示例）。**但两页都没有任何「本页不被构建验证」的声明**（grep `not a contract`/`not verified`/`unverified`/`not gated` 无命中）→ 见 §8.10 **K1b** |
+| 三个 crate 的**发布元数据**是否齐全（`CHANGELOG.md:34-37` 的承诺） | 逐文件读 `crates/*/Cargo.toml` + 读 `Cargo.toml:9-24`（2026-11-30） | ✅ **成立**——三个 crate 都有 `description` / `keywords`（各 5 个）/ `categories`（各 2 个）/ `readme = "../../README.md"`；workspace 版本 `0.1.0`（`Cargo.toml:10`），三个 crate 用 `version.workspace = true`；`Cargo.toml:23-24` 的 `rsagent-ai` / `rsagent-agent` 路径依赖**都带 `version = "0.1.0"`**（正是 CHANGELOG 承诺的那点） |
+| `readme = "../../README.md"` 能否被 `cargo package` 正确收进包 | `cargo package --list -p rsagent-ai` / `-p rsagent`（2026-11-30） | ✅ **成立**——两个 crate 的清单里**都有 `README.md`**，cargo 会把它从仓库根拷进包内。**但同一个清单也暴露了 K2**：包里**没有 `STABILITY.md` / `CHANGELOG.md` / `LICENSE` / `docs/`**，而 `tests/docs.rs` 在包内会去读它们 → 见 §8.10 **K2** |
 
 **一处刻意不记的观察**：`rsagent.toml` 的 `only` 字段是真实存在的（`SourceConfig.only`），
 但 README 只在正文提到「`--tools` replaces a built-in source's `only`」，**未放进示例**。
