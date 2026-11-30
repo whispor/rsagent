@@ -740,6 +740,34 @@ mod tests {
     }
 
     #[test]
+    fn a_custom_temperature_and_max_tokens_reach_the_request_body() {
+        let model = test_model();
+        let context = Context::default();
+        let options = StreamOptions {
+            temperature: Some(0.2),
+            max_tokens: Some(512),
+            ..StreamOptions::default()
+        };
+        let body = build_request_body(&model, &context, &options);
+        // `temperature` is an `f32`; `json!(0.2f32)` widens it the same way the body does.
+        assert_eq!(body["temperature"], json!(0.2f32));
+        assert_eq!(body["max_tokens"], json!(512));
+    }
+
+    #[test]
+    fn sampling_knobs_are_absent_unless_set() {
+        // The negative assertion is the point: it locks "sent only when set", not merely
+        // "sent". Without it, unconditionally writing defaults would still pass.
+        let body = build_request_body(
+            &test_model(),
+            &Context::default(),
+            &StreamOptions::default(),
+        );
+        assert!(body.get("temperature").is_none());
+        assert!(body.get("max_tokens").is_none());
+    }
+
+    #[test]
     fn an_error_object_in_the_stream_ends_it() {
         let model = test_model();
         let mut parser = OpenAiStreamParser::new(&model);

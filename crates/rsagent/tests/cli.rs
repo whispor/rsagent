@@ -387,6 +387,42 @@ fn a_print_run_without_an_api_key_exits_nonzero() {
 }
 
 #[test]
+fn the_anthropic_flag_names_its_own_env_var() {
+    // README promises the message names the right variable for the chosen provider.
+    // The OpenAI half is covered above; this is the other half.
+    let dir = temp_dir("no-key-anthropic");
+    let output = rsagent()
+        .current_dir(&dir)
+        .env_remove("ANTHROPIC_API_KEY")
+        .env_remove("RSAGENT_API_KEY")
+        .args(["--anthropic", "--print", "hi"])
+        .output()
+        .expect("run rsagent");
+
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "a missing key is a usage error, so exit 2"
+    );
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("missing API key"),
+        "stderr should explain the failure: {stderr}"
+    );
+    assert!(
+        stderr.contains("ANTHROPIC_API_KEY"),
+        "stderr should name the env var for the chosen provider: {stderr}"
+    );
+    // The point of this test: it must name *this* provider's variable, not the other one.
+    assert!(
+        !stderr.contains("OPENAI_API_KEY"),
+        "the message must not name the other provider's variable: {stderr}"
+    );
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
 fn a_custom_base_url_without_a_key_only_warns() {
     // A custom `--base-url` often points at a local endpoint that needs no key, so the
     // preflight must warn and continue rather than refusing to start. Pointing at a
@@ -1603,6 +1639,80 @@ fn tools_remove_unknown_id_is_an_error() {
         stderr.contains("no source with id `ghost`"),
         "stderr: {stderr}"
     );
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn tools_add_preserves_hand_written_comments() {
+    // `tools add` edits `rsagent.toml` in place with `toml_edit` (decision D11), so a
+    // hand-written comment survives. Asserting the new entry landed would pass for *any*
+    // implementation; only asserting the old comment survived distinguishes in-place editing
+    // from a deserialize-and-rewrite that would silently wipe the user's comments.
+    let dir = temp_dir("tools-add-comments");
+    std::fs::write(
+        dir.join("rsagent.toml"),
+        "# keep me\n[tools]\n\n# and me\n[[tools.sources]]\nkind = \"builtin\"\nid = \"core\"\n",
+    )
+    .expect("write rsagent.toml");
+
+    let output = rsagent()
+        .current_dir(&dir)
+        .args([
+            "tools",
+            "add",
+            "weather",
+            "--kind",
+            "web",
+            "--url",
+            "https://example.com/api",
+        ])
+        .output()
+        .expect("run rsagent");
+    assert!(output.status.success(), "exit status: {:?}", output.status);
+
+    let text = std::fs::read_to_string(dir.join("rsagent.toml")).expect("read rsagent.toml");
+    assert!(
+        text.contains("# keep me"),
+        "the header comment was lost: {text}"
+    );
+    assert!(
+        text.contains("# and me"),
+        "the inline comment was lost: {text}"
+    );
+    assert!(text.contains("id = \"weather\""), "{text}");
+
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+#[test]
+fn tools_remove_preserves_hand_written_comments() {
+    // `remove` goes through the same in-place edit path, so content it does not target —
+    // here a header comment and a surviving source — must be left untouched.
+    let dir = temp_dir("tools-remove-comments");
+    std::fs::write(
+        dir.join("rsagent.toml"),
+        "# keep me\n[[tools.sources]]\nkind = \"builtin\"\nid = \"core\"\n\n[[tools.sources]]\nkind = \"web\"\nid = \"weather\"\nurl = \"https://example.com/api\"\n",
+    )
+    .expect("write rsagent.toml");
+
+    let output = rsagent()
+        .current_dir(&dir)
+        .args(["tools", "remove", "weather"])
+        .output()
+        .expect("run rsagent");
+    assert!(output.status.success(), "exit status: {:?}", output.status);
+
+    let text = std::fs::read_to_string(dir.join("rsagent.toml")).expect("read rsagent.toml");
+    assert!(
+        text.contains("# keep me"),
+        "the header comment was lost: {text}"
+    );
+    assert!(
+        !text.contains("id = \"weather\""),
+        "the removed entry should be gone: {text}"
+    );
+    assert!(text.contains("id = \"core\""), "{text}");
 
     std::fs::remove_dir_all(&dir).ok();
 }
