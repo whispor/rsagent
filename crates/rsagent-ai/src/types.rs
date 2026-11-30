@@ -118,6 +118,9 @@ pub struct Model {
     #[serde(default)]
     pub max_tokens: u64,
     /// Whether the model exposes a reasoning/thinking channel.
+    ///
+    /// Informational metadata for callers; it is not consulted when building requests — a
+    /// provider translates `--thinking` from the request's own options, not from this field.
     #[serde(default)]
     pub reasoning: bool,
     /// Modalities the model accepts as input.

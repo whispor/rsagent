@@ -706,7 +706,9 @@ output and log files stay clean.
   `reasoning_effort` (`xhigh`/`max` saturate at `high`), while Anthropic gets an enabled
   `thinking` block with a `budget_tokens` derived from the level (capped below
   `max_tokens`). With thinking enabled Anthropic requires the default temperature, so a
-  `--temperature` is dropped in that case.
+  `--temperature` is dropped in that case. OpenAI has no such guardrail: reasoning models
+  (o-series, GPT-5+) reject a non-default `temperature` while reasoning is active, so
+  `--temperature` is sent as-is — pass it only to models that accept it.
 
 ## License
 

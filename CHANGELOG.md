@@ -57,6 +57,11 @@ pre-1.0, a **minor** bump may contain breaking changes and a **patch** bump may 
   north stars: prefer newtypes; avoid unnecessary `Arc`; prefer channels over shared state;
   express abstraction with traits and the type system, and keep hot loops allocation-free.
   `docs/ARCHITECTURE.md` §2 points to them.
+- **"What enforces it?" — one PR-checklist item and a list of what nothing verifies.**
+  `docs/EXTENSIBILITY.md` §8 now asks, for every written promise or new-dependency rationale,
+  what enforces it (compiler / test / nothing); choosing "nothing" means adding a test or
+  rewriting the promise as one that has an enforcer. §8.1 declares the parts nothing verifies
+  today, so a known gap is budgeted rather than mistaken for covered.
 
 ### Changed
 - **Breaking: `Usage::input` is now cache-exclusive on every provider.** The field already
@@ -96,6 +101,13 @@ pre-1.0, a **minor** bump may contain breaking changes and a **patch** bump may 
   Per [STABILITY.md](STABILITY.md) a MSRV rise is a **minor** change.
 
 ### Fixed
+- **A published `rsagent` crate no longer ships a test it cannot run.** `tests/docs.rs`
+  asserts workspace-wide invariants (it reads `STABILITY.md` and the other crates' sources),
+  so from inside a package — where `../..` is the registry, not the repo — it panicked and
+  failed the whole suite for packagers (nixpkgs, Debian, …) who build from the published
+  source. It is now excluded from the package and still runs in the workspace; CI gained a
+  `package` job that runs `cargo package --list` on each crate to catch packaging regressions
+  (a wrong `readme` path, a file silently dropped).
 - **A skill source's relative `path` is resolved against its config file, not the process
   working directory.** Running from a subdirectory (`repo/sub`) made `path = "./skills/team"`
   point at the wrong folder, and the source was then silently skipped. A relative `path` is
