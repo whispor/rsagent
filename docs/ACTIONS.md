@@ -70,14 +70,20 @@
 - **✅ K1**：`docs/EXTENSIBILITY.md` §8 的 PR 清单新增一条「承诺由什么强制」（`e73670c`）。见 §8.10。
 - **✅ K1b**：§8.1「不被构建验证的部分」显式清单（`e73670c`）。见 §8.10。
 - **✅ K2**：`exclude = ["tests/docs.rs"]` + CI `package` job（`4f60c97`）。见 §8.10。
+- **🆕 仍未完成：K3**（`docs/EXTENSIBILITY.md` §8.1 的「不被构建验证的部分」表**在同一次提交里
+  就过期了**：J2 / J5 两行断言的事实已被同一轮的测试推翻，flag 行只对 `--no-bash` /
+  `--allow-outside-cwd` 仍成立）。**纯文档措辞项，建议把「结构性无法验证」与「尚未验证」两类拆开**，
+  见 §8.10）。
 
 **综合评分 9.99 / 10**（**A–K 组全部条目已完成并核实**；J/K 组为回归保护缺口与文档 / 一致性项，
 K1 / K1b 是评审方对自己产出方式的收敛，均不构成扣分项。未给满分的原因见
 [REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——**而 I1 证明它们确实会漂移**——
-且项目没有覆盖率度量；**K1b 已把该缺口显式声明出来**）。
+且项目没有覆盖率度量；**K1b 已把该缺口显式声明出来**。**K3 与这两条是同一个根因**，故不再另扣）。
 
-> **评审方已独立复跑本表**（2026-11-27，`91b8580`）：fmt 干净 · clippy 0 警告 ·
-> **test 299 / 299** · doc 0 告警——**与执行方自报的数字一致**。
+> **评审方已独立复跑本表两次**：2026-11-27（`91b8580`）fmt 干净 · clippy 0 警告 ·
+> **test 299 / 299** · doc 0 告警；2026-11-30（`4f60c97`）fmt 干净 · clippy 0 警告 ·
+> **test 304 / 304**（28+69+2+125+36+7+2+7+20+3+1+2+2）· doc 0 告警——
+> **两次都与执行方自报的数字一致**。
 
 **护栏复核**：无新增依赖声明、无 `#[allow]`、无业务代码平台 `#[cfg]`、无 `unsafe`/`TODO`、
 无无关重构。✅
@@ -910,6 +916,7 @@ K1 / K1b 是评审方对自己产出方式的收敛，均不构成扣分项。�
 | 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **K1 的另一半 → 新增 K1b**（见 §8.10）。K1 防住**新的**静默缺口，K1b 把**已有的**显式声明出来：给「不被构建验证的部分」一份清单（两个 HTML 图解页、J1 的三个 flag、J2 的采样参数、J5 的注释保留、J6 的 D9 不对称），约 10 行、**不写测试**——**看不见的缺口会被当作已覆盖，声明过的缺口才能被预算**。**评审方明确考虑并否决了「给两页加符号存在测试」**：①抓不到 I1 那类**散文语义**错误（符号一个都没错）；②两页共 **149 个 `<code>` 片段**，按「像标识符」筛出 **45 个候选**，其中 `biased`/`content`/`continue`/`details`/`terminate`/`Start`/`Done`/`Error` 等是字段名或代码片段，**需要人工 allowlist**；③**人工 allowlist 就是快照、会腐烂**（E5/G1/G2 那条教训），且会让两页**看起来受保护**，制造**假信心**——比没有测试更糟。**实测正面结果**：45 个候选**今天全部真实存在**（含 `word_count`，出自 `crates/rsagent-agent/examples/custom_tool.rs` 与 `tool.rs:205` 的文档示例）——**两页的符号层是准的，缺的只是「谁保证它一直准」** |
 | 2026-11-28 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **评审方收敛产出方式 → 新增 K1**（见 §8.10）。连续三轮的空闲普查产出了 J1 / J2 / J5 / J6，本轮认定**它们不是四个问题，是同一个问题**——*一条被写下来的承诺，没有任何东西会在它被违反时报警*。**证据在同一文件相隔四行**：`Cargo.toml:52-53` 的 `toml = { default-features = false, features = ["parse"] }`（注释「只需要 parser；`display` 会带来一个我们从不使用的 writer」——评审方**核实属实**：全树 `toml::` 只有 `from_str` 两次、零 `to_string`；**且 feature flag 让它成为编译期性质，误用即编译错误、不可腐烂**）vs `:54-55` 的 `toml_edit`（保留注释——**行为对但无任何强制**，即 J5）。**建议在 `docs/EXTENSIBILITY.md` §8 的 PR 清单加一条**：每条新增的文档承诺或新依赖理由，能指出**由什么强制**——编译器 / 测试 / **没有**；选「没有」就必须补一个测试。该判据也解释了 §2.4 不变量 1/2/3/7/8 为何从不出问题（全属编译器强制类）。同轮另核实 **`reqwest` 的 `rustls-tls` 生效**（锁文件里**无 `native-tls`/`openssl`**，只有 `rustls`/`ring`）与**依赖规模 178 个包**（文档未写死此数） |
 | 2026-11-30 | `91b8580`（空闲轮，**基线未变**） | 299（未重跑） | **9.99** | **空闲核查换第三条线：打包承诺 → 新增 K2**（见 §8.10）。`CHANGELOG.md:34-37` 承诺「三个 crate 可以打包并发布到 crates.io」——**元数据那半属实**（三 crate 的 `description`/`keywords`/`categories`/`readme` 齐全；`Cargo.toml:23-24` 路径依赖带 `version = "0.1.0"`），**但 CI 五个 job（`check`/`docs`/`msrv`/`examples`/`audit`）里没有一个跑 `cargo package`**；且 `cargo package --list -p rsagent` 的清单**不含 `STABILITY.md` / `CHANGELOG.md` / `LICENSE` / `docs/`**，而 `crates/rsagent/tests/docs.rs:14-16` 的 `repo_root()` 指向 `CARGO_MANIFEST_DIR/../..` → **发布出来的 crate 跑 `cargo test` 时 `the_public_api_table_matches_the_crate_roots` 会 panic、`every_relative_markdown_link_resolves` 会因包内 README 的六个相对链接全部悬空而失败**（且它会扫 registry 里其他 crate 的 markdown，结果取决于本机缓存）。**`cargo publish` 不会发现**（package 的校验是构建不是测试）。建议 `crates/rsagent/Cargo.toml` 加 `exclude = ["tests/docs.rs"]`（它是工作区完整性测试，不是 crate 测试）。**验证边界**：本机 `cargo package` 因无 registry 凭据无法完成，依据是 `--list` 清单 + 逐行读源码，**未端到端复现** |
+| 2026-11-30 | `4f60c97`（契约文档基线 `e73670c`） | **304** | **9.99** | **🎉 J/K 轮全部完成并核实**（`1be7fdd` / `e73670c` / `4f60c97`）：测试 299 → **304**；**评审方逐条回读**——J1a/J2/J5 三个测试**与工单逐条对应**（J2 含我要求的**反向断言**「未设置时两个键都不存在」，J5 用「旧注释还在」而非「新条目在」作判据，J1a 含负面断言 `!stderr.contains("OPENAI_API_KEY")`）；J3 的 README 补句、J4 的 informational 注释、J6 折进 D9（**不加 D17**，以免 `D1–D16` 范围陈述过期）、K1 的 PR 清单项、K1b 的 §8.1、K2 的 `exclude` + CI `package` job **全部按建议落地**。**K2 的修复经我独立验证**：`cargo package --list -p rsagent` 从 16 项降为 15 项、`tests/docs.rs` 已消失，且**包内剩下的 `tests/cli.rs` 是自足的**（`env!` 只有 `CARGO_BIN_EXE_rsagent`/`CARGO_PKG_VERSION`，`../` 只出现在注释里）。**执行方一处比我的工单更强**：证明 `cargo package`（含 `--no-verify`）对两个下游 crate **必然失败**（路径依赖带 `version` 会被改写成 registry 依赖，而 `rsagent-ai` 未发布），故 CI 只能用 `--list`。**🆕 新增 K3**：`docs/EXTENSIBILITY.md` §8.1 的「不被构建验证」表**在同一次提交里就过期了**（写入 `14:42:24`，关闭其中三行的测试 `14:42:17`——**测试在先、相隔 7 秒**）。**护栏复核**：零 `#[allow]`/`#[expect]`、零新依赖、无 `unsafe`/`TODO`、无无关重构 |
 
 > **基线口径（双基线）**：这里记的是**最后一个改动 `crates/`、`.github/` 或 `deny.toml` 的提交**。
 > 查代码基线：`git log -1 --format=%h -- crates/ .github/ deny.toml`。
@@ -921,7 +928,44 @@ K1 / K1b 是评审方对自己产出方式的收敛，均不构成扣分项。�
 > **而这类缺陷的修复往往只改文档**——G1 与 G2 都只改了 `AGENTS.md`。
 > 只用代码基线，**G1 和 G2 都会被报成「无改动」而永远漏掉**（见 §3.13 与 §5）。
 
-### 本轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-30 · 第五轮）
+### 本轮（**两条基线同时移动**）复评记录（2026-11-30 · J/K 轮）
+
+**状态**：`git log 473a47c..HEAD` 有 **5 个新提交**，**两条基线同时移动**——
+代码基线 `91b8580` → **`4f60c97`**，契约文档基线 `4912b27` → **`e73670c`**。
+按 §5 规则做**全量复评**（四道门禁 + 逐条核实 + 护栏复核）。
+
+**这是评审方连续十一版未被读取之后，执行方第一次消费队列——而且是一次性把 J/K 两组的
+九条全部做完。** 提交序列：`1be7fdd`（J1a + J2 + J5 的五个测试）→ `e73670c`（K1 + K1b + J3 +
+J4 + J6 的文档改动）→ `4f60c97`（K2 的打包修复 + CI job）→ `8d43827`（记录到 `docs/ACTIONS.md`）
+→ `c3a96e2`（memory 日志）。
+
+**评审方逐条核实（全部通过）**：
+
+| 条目 | 结论 |
+| --- | --- |
+| J1a `the_anthropic_flag_names_its_own_env_var` | ✅ **与工单逐条对应**——`temp_dir("no-key-anthropic")`、`env_remove` 两个变量、`--anthropic --print hi`、exit 2、三条断言（含**负面断言** `!stderr.contains("OPENAI_API_KEY")`） |
+| J2 两条 `build_request_body` 单测 | ✅ 正面 + **反向断言**都在；执行方还发现并说明了一处**工单本身的错**：`StreamOptions.temperature` 是 `f32`，`json!(0.2)` 与加宽后的值不相等，故用 `json!(0.2f32)` |
+| J5 两条 `tools add`/`remove` 测试 | ✅ 用「**旧注释还在**」作判据（而不是「新条目在」）——这正是能把 `toml_edit` 与 `toml` 区分开的那条断言；add 与 remove **对称覆盖** |
+| J3 / J4 / J6 | ✅ 全部**只改文档、未动代码**；J6 折进 **D9** 而不是新增 D17——**避免了让 `D1–D16` 这类范围陈述立刻过期**，这个取舍是对的 |
+| K1 PR 清单项 / K1b §8.1 | ✅ 按建议落地；§8.1 还**把我否决「符号存在测试」的三条理由原样记下**，免得后人重新发明它 |
+| K2 `exclude` + CI `package` job | ✅ **经我独立验证生效**（清单 16 → 15 项）；且包内剩下的 `tests/cli.rs` **自足** |
+
+**四道门禁（评审方独立复跑 @ `4f60c97`）**：fmt ✅ 干净 · clippy ✅ 0 警告 ·
+**test ✅ 304 / 304**（28+69+2+125+36+7+2+7+20+3+1+2+2）· doc ✅ 0 告警——
+**与执行方自报的数字一致**。
+
+**护栏复核**：零 `#[allow]`/`#[expect]`、**零新依赖**（`Cargo.toml` 的唯一改动是 `exclude` 键）、
+无 `unsafe`/`TODO`、无无关重构。✅
+
+**🆕 K3（本轮唯一的新发现）**：`docs/EXTENSIBILITY.md` §8.1 的「不被构建验证的部分」表
+**在同一次提交里就过期了**——表由 `e73670c`（14:42:24）写入，而关闭其中三行的测试由
+`1be7fdd`（14:42:17）写入，**测试在先、相隔 7 秒**。详见 §8.10 K3：**根因是那张表把
+「结构性无法验证」（稳定）与「尚未验证」（工单，货架期以天计）混在了一起。**
+
+**评分不变（9.99）**：J/K 两组都是回归保护缺口与文档一致性项，**没有一条是修 bug**；
+K3 与「两页 HTML 无门禁保护」是同一个根因，**不重复扣分**。
+
+### 上一轮（空闲轮 · **两条基线均未变**）复评记录（2026-11-30 · 第五轮）
 
 **状态**：`git log 6e40649..HEAD` **为空**——自上次评审提交起零新提交；HEAD 就是评审方自己的
 `6e40649`，代码基线 `91b8580`，契约文档基线 `4912b27`，工作区只有 `.workbuddy/` 未跟踪文件。
@@ -3410,6 +3454,44 @@ Homebrew、Fedora、AUR 的 recipe 都这么做。**不会影响的**：把 crat
 - 无新依赖；纯配置 + CI，门禁四道照跑（全量 304）。
 ```
 
+### K3 · §8.1 的「不被构建验证」表在**同一次提交里**就过期了（低优先级 · 纯文档措辞）
+
+**证据**：`docs/EXTENSIBILITY.md` §8.1 的表（`:566-573`）由 `e73670c`（14:42:24）写入，而关闭
+其中三条的测试由 `1be7fdd`（14:42:17）写入——**相隔 7 秒，且测试在先**。也就是说，表里几行
+断言的事实，在表被写下的那一刻**就已经不成立**：
+
+| 表里的行 | 表说 | 同轮的测试 |
+| --- | --- | --- |
+| `--anthropic` / `--no-bash` / `--allow-outside-cwd` 三个 flag 的行为 | 「唯一引用是『出现在 `--help` 中』的断言」 | `the_anthropic_flag_names_its_own_env_var` 已覆盖 `--anthropic`——**三行里 1 行失效**（`--no-bash` / `--allow-outside-cwd` 仍成立） |
+| OpenAI 侧 `temperature` / `max_tokens` 的写入 | 「四行零断言」 | `a_custom_temperature_and_max_tokens_reach_the_request_body` + `sampling_knobs_are_absent_unless_set`——**该行完全失效** |
+| `tools add` / `remove` 的「保留注释」 | 「相关测试全部从空配置或无注释的最小配置起步」 | `tools_add_preserves_hand_written_comments` + `tools_remove_preserves_hand_written_comments`——**该行完全失效** |
+| 决策记录 D9 的失败分类不对称 | 「这条原则本身只活在两个模块的文档注释里」 | 同一次 `e73670c` 已把原则写进 **D9 本身**——**后半句失效** |
+
+**为什么会发生（比这条本身值钱）**：§8.1 的表把**两类完全不同**的东西混在了同一张表里：
+
+1. **结构性无法验证**——两个 HTML 图解页的散文、`Model.reasoning` 的「informational」性质、
+   D9 的散文原则。**它们永远不会有测试，行是稳定的。**
+2. **尚未验证**——J1 的 flag、J2 的写入、J5 的注释保留。**这些是工单，货架期以天计。**
+
+第 2 类一被关闭，表就腐烂——**而同一次提交正好关闭了它们**。这是同一失败模式的**第四次**出现
+（E5 写死「230 tests」→ G1「只在这三处」→ G2「the sharing is real」→ §8.1），
+也是**腐烂最快的一次（0 秒）**。
+
+**建议（纯文档，二选一）**：
+
+- **(a) 推荐——拆表**：§8.1 只保留第 1 类（结构性无法验证，稳定）；第 2 类不在契约文档里维护，
+  改指 `docs/ACTIONS.md` §8 / §8.10——**那里本来就有状态跟踪**（「待办 / 已完成 (commit)」），
+  而且是唯一会随工作推进而更新的地方。
+- **(b) 最小改动**：保留表，但把第 2 类每行改成「**尚未**验证（截至 `<commit>`）」并加一句
+  「本条一旦有测试即从本表删除」——**但这仍是一份快照，仍会腐烂**，只是腐烂得慢一点。
+
+**为什么不建议更重的修法**：给表加自动校验需要一份「哪些承诺已被验证」的机器可读来源，而
+**那本身就是又一份会腐烂的快照**（K1b 已论证过：为两页图解加符号测试会制造假信心）。
+**这里的正确动作是缩小声明的范围，不是给它加机器。**
+
+**验证边界**：本条依据 `git show e73670c` / `git show 1be7fdd` 的时间戳与内容，以及
+`git log -1 -- docs/EXTENSIBILITY.md` = `e73670c`（**该表此后未再被更新**）。
+
 ---
 
 ## 9. 已核实无需改动（评审方实测通过）
@@ -3462,6 +3544,10 @@ Homebrew、Fedora、AUR 的 recipe 都这么做。**不会影响的**：把 crat
 | 两个 HTML 图解页里的**符号**是否真实存在 | 提取两页全部 `<code>` 片段并按「像标识符」筛选后逐一回查（2026-11-28） | ✅ **成立**——两页共 **149 个 `<code>` 片段**（`tool-call-journey.html` 82 / `approval-and-fence.html` 67），筛出 **45 个候选标识符**，**全部真实存在**（含 `word_count`，出自 `crates/rsagent-agent/examples/custom_tool.rs` 与 `crates/rsagent-agent/src/tool.rs:205` 的文档示例）。**但两页都没有任何「本页不被构建验证」的声明**（grep `not a contract`/`not verified`/`unverified`/`not gated` 无命中）→ 见 §8.10 **K1b** |
 | 三个 crate 的**发布元数据**是否齐全（`CHANGELOG.md:34-37` 的承诺） | 逐文件读 `crates/*/Cargo.toml` + 读 `Cargo.toml:9-24`（2026-11-30） | ✅ **成立**——三个 crate 都有 `description` / `keywords`（各 5 个）/ `categories`（各 2 个）/ `readme = "../../README.md"`；workspace 版本 `0.1.0`（`Cargo.toml:10`），三个 crate 用 `version.workspace = true`；`Cargo.toml:23-24` 的 `rsagent-ai` / `rsagent-agent` 路径依赖**都带 `version = "0.1.0"`**（正是 CHANGELOG 承诺的那点） |
 | `readme = "../../README.md"` 能否被 `cargo package` 正确收进包 | `cargo package --list -p rsagent-ai` / `-p rsagent`（2026-11-30） | ✅ **成立**——两个 crate 的清单里**都有 `README.md`**，cargo 会把它从仓库根拷进包内。**但同一个清单也暴露了 K2**：包里**没有 `STABILITY.md` / `CHANGELOG.md` / `LICENSE` / `docs/`**，而 `tests/docs.rs` 在包内会去读它们 → 见 §8.10 **K2** |
+| **K2 的修复是否真的生效** | 重跑 `cargo package --list -p rsagent`（2026-11-30，`4f60c97`） | ✅ **生效**——清单从 16 项降为 **15 项**，`tests/docs.rs` **已消失**（`$l -match 'docs\.rs'` → 不命中） |
+| **包内剩下的 `tests/cli.rs` 能否在包外跑通** | 逐行 grep `crates/rsagent/tests/cli.rs` 的 `env!` 与 `../` 用法（2026-11-30） | ✅ **自足**——`env!` 只有 `CARGO_BIN_EXE_rsagent` 与 `CARGO_PKG_VERSION`（包内均有效）；grep `../` / `CARGO_MANIFEST_DIR` / `STABILITY` / `CHANGELOG` **只命中注释**，无一处读仓库文件。**故 K2 的修复是完整的，不只是「少跑一个文件」** |
+| J/K 轮的**门禁**是否与执行方自报一致 | 评审方独立跑四道门禁 @ `4f60c97`（2026-11-30） | ✅ **一致**——fmt 干净 · clippy 0 警告 · **304 / 304**（28+69+2+125+36+7+2+7+20+3+1+2+2）· doc 0 告警 |
+| J/K 轮的**护栏** | `git diff 473a47c..HEAD -- crates/` 找 `#[allow]`/`#[expect]`；`git diff` 找新依赖（2026-11-30） | ✅ **干净**——零 `#[allow]`/`#[expect]`；`Cargo.toml` 的唯一改动是 `exclude` 键，**无新依赖**；无 `unsafe`/`TODO`；无无关重构 |
 
 **一处刻意不记的观察**：`rsagent.toml` 的 `only` 字段是真实存在的（`SourceConfig.only`），
 但 README 只在正文提到「`--tools` replaces a built-in source's `only`」，**未放进示例**。
@@ -3498,3 +3584,9 @@ intra-doc 链接。**HTML 里的符号若随重命名过期，没有任何东西
 
 **这个分布正是 E7 的论据**：机械检查已在做它们该做的事，**缺口精确地落在「只有测试能覆盖」
 的那一类**——所以应该**扩大 conformance 测试的范围**，而不是逐个人工评审。
+
+> **更正（2026-11-30，评审方自纠）**：这一句的**结论已被 E7 的实际决议推翻**——执行方选了
+> **(a)**（把 `tool_conformance.rs` 的声明范围收窄到内置工具），理由是审批与命名检查**基于
+> 工具名**，而 MCP 工具名来自远端，`snake_case` 不能强加给服务端自报的工具。**上文的分布
+> 分析仍然成立**（缺口确实落在「只有测试能覆盖」那一类），但**「扩大 conformance 范围」这个
+> 具体动作是错的**。保留原文以便追溯。
