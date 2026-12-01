@@ -2870,7 +2870,8 @@ optional memory store, the provider registry (`provider.rs`), and the subprocess
 - **状态**：已完成 (1be7fdd，只做 J1a) · **成本**：约 30 分钟（只做 `--anthropic` 则约 15 分钟） · **影响**：低
 
 **这条不是缺陷**——三个 flag 的实现评审方都逐条回读过，**当前行为全部正确**。
-它是一条**回归保护缺口**：有人若改坏其中任何一个，**299 个测试会全绿**。
+它是一条**回归保护缺口**：`--anthropic` 已由 J1a 覆盖（`1be7fdd`）；
+**剩下 `--no-bash` / `--allow-outside-cwd` 两个，改坏其中任何一个，304 个测试仍会全绿**。
 
 **背景**：此前多轮都在沿「文档承诺 vs 实际」挖。本轮换了个新角度——
 **把 CLI 的真实界面与测试的实际引用逐一对照，找「已文档化但没人验过」的界面。**
@@ -3000,7 +3001,8 @@ fn the_anthropic_flag_names_its_own_env_var() {
 
 ### J2 · OpenAI 的 `build_request_body` **从不测试** `temperature` / `max_tokens`（低优先级 · 补回归保护 · **可立即做**）
 
-- **状态**：已完成 (1be7fdd) · **成本**：约 10 分钟 · **影响**：低（删掉 `openai.rs:282-286` 四行，299 个测试全绿）
+- **状态**：已完成 (1be7fdd) · **成本**：约 10 分钟 · **影响**：低（**修复前**：删掉
+  `openai.rs:282-286` 四行，299 个测试全绿；**现已由两条单测锁住**——再删会变红）
 
 **两个兄弟 provider 不对称。** Anthropic 侧有测试：
 `crates/rsagent-ai/src/providers/anthropic.rs:781-812` 的
@@ -3014,7 +3016,9 @@ OpenAI 侧没有：`crates/rsagent-ai/src/providers/openai.rs:705-740` 的
 （全文件 grep `temperature|max_tokens` 只有 5 处：`:282`、`:283`、`:285`、`:286` 的写入，
 加 `:614` 的 fixture 字段）。
 
-**后果**：删掉 `openai.rs:282-286` 这四行，**299 个测试全绿**。
+**后果（修复前的状态）**：删掉 `openai.rs:282-286` 这四行，**299 个测试全绿**。
+**现已被 `1be7fdd` 的两条单测锁住**：`a_custom_temperature_and_max_tokens_reach_the_request_body`
+与 `sampling_knobs_are_absent_unless_set`（后者锁「未设置时两个键都不存在」）。
 
 **工单（约 10 分钟；纯函数单测，无新依赖、无库改动）**：
 
