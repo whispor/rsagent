@@ -20,7 +20,7 @@
 | --- | --- |
 | `cargo fmt --all --check` | ✅ 干净 |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | ✅ 0 警告 |
-| `cargo test --workspace --locked` | ✅ **304 通过 / 0 失败**（@ `4f60c97`，工作区干净） |
+| `cargo test --workspace --locked` | ✅ **305 通过 / 0 失败**（@ `695a73e`，工作区干净） |
 | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked` | ✅ 0 告警 |
 
 > **本表在 `fe411cf` 上测得 297；2026-11-27 的 H1（`91b8580`）新增两个 E2E 测试，故重跑四道门禁，
@@ -33,6 +33,10 @@
 > **2026-11-28 的 J/K 轮（`1be7fdd` / `e73670c` / `4f60c97`）新增 5 个测试（J1a + J2×2 + J5×2），
 > 故重跑四道门禁：304 通过 / 0 失败。** 本轮同时改了契约文档（`EXTENSIBILITY.md` / `README.md` /
 > `CHANGELOG.md`），故按双基线规则另跑 `cargo test -p rsagent --test docs` → ✅ 2 passed。
+>
+> **2026-12-02 的收尾轮（`7d86b82` = K3、`695a73e` = J1b）新增 1 个测试（J1b），故重跑四道门禁：
+> 305 通过 / 0 失败。** K3 改了契约文档（`EXTENSIBILITY.md`），故另跑
+> `cargo test -p rsagent --test docs` → ✅ 2 passed。
 
 **已修复（评审方逐条核实）**：
 
@@ -59,8 +63,9 @@
   可观察事件」有误，见 §8.8**。
 - **🎉 A 组 5/5、B 组 5/5、D 组 9/9、E 组 7/7、C1 + C2、F1 + F2、G1、G2、H1、I1 全部完成。**
 - **✅ J1a**：`the_anthropic_flag_names_its_own_env_var`（`1be7fdd`）——锁「选对变量」，含负面
-  断言 `!stderr.contains("OPENAI_API_KEY")`。**J1b / J1c 未做**（评审方标注 J1c「建议不做」；
-  J1b 归入 K1 的系统性覆盖）。见 §8.9。
+  断言 `!stderr.contains("OPENAI_API_KEY")`。**✅ J1b**：`the_no_bash_flag_drops_bash_from_the_tool_list`
+  （`695a73e`）——含阴性控件（不加 `--no-bash` 时列表里有 `bash`）。**J1c 未做**（评审方标注
+  「建议不做」：库层两态已有测试，缺的只是 4 行映射）。见 §8.9。
 - **✅ J2**：`build_request_body` 的 `temperature` / `max_tokens` 两条单测（`1be7fdd`），A/B 验证。
   见 §8.9。
 - **✅ J3**：README 补上 OpenAI 那一半（`e73670c`，只改文档，未动代码）。见 §8.9。
@@ -68,17 +73,14 @@
 - **✅ J5**：`tools add` / `remove` 保留注释的两条对称测试（`1be7fdd`），A/B 验证。见 §8.9。
 - **✅ J6**：原则折进 **D9**（`e73670c`；**未加 D17**，以免 `D1–D16` 这类范围陈述立刻过期）。见 §8.9。
 - **✅ K1**：`docs/EXTENSIBILITY.md` §8 的 PR 清单新增一条「承诺由什么强制」（`e73670c`）。见 §8.10。
-- **✅ K1b**：§8.1「不被构建验证的部分」显式清单（`e73670c`）。见 §8.10。
+- **✅ K1b**：§8.1 显式清单（`e73670c`；**后经 K3 收窄为「结构性无法验证的部分」**）。见 §8.10。
 - **✅ K2**：`exclude = ["tests/docs.rs"]` + CI `package` job（`4f60c97`）。见 §8.10。
-- **🆕 仍未完成：K3**（`docs/EXTENSIBILITY.md` §8.1 的「不被构建验证的部分」表**在同一次提交里
-  就过期了**：J2 / J5 两行断言的事实已被同一轮的测试推翻，flag 行只对 `--no-bash` /
-  `--allow-outside-cwd` 仍成立）。**纯文档措辞项，建议把「结构性无法验证」与「尚未验证」两类拆开**，
-  见 §8.10）。
+- **✅ K3**：§8.1 拆表——只保留**结构性**无法验证的部分，工项状态指向 ACTIONS.md（`7d86b82`）。见 §8.10。
 
 **综合评分 9.99 / 10**（**A–K 组全部条目已完成并核实**；J/K 组为回归保护缺口与文档 / 一致性项，
 K1 / K1b 是评审方对自己产出方式的收敛，均不构成扣分项。未给满分的原因见
 [REVIEW.md §2](REVIEW.md)：`docs/*.html` 两页不受门禁保护——**而 I1 证明它们确实会漂移**——
-且项目没有覆盖率度量；**K1b 已把该缺口显式声明出来**。**K3 与这两条是同一个根因**，故不再另扣）。
+且项目没有覆盖率度量；**K1b + K3 已把该缺口显式声明出来**）。
 
 > **评审方已独立复跑本表两次**：2026-11-27（`91b8580`）fmt 干净 · clippy 0 警告 ·
 > **test 299 / 299** · doc 0 告警；2026-11-30（`4f60c97`）fmt 干净 · clippy 0 警告 ·
@@ -2900,7 +2902,7 @@ optional memory store, the provider registry (`provider.rs`), and the subprocess
 
 ### J1 · 三个已文档化的 CLI flag **零行为覆盖**（低优先级 · 补回归保护）
 
-- **状态**：已完成 (1be7fdd，只做 J1a) · **成本**：约 30 分钟（只做 `--anthropic` 则约 15 分钟） · **影响**：低
+- **状态**：已完成 (1be7fdd = J1a；695a73e = J1b；J1c 未做) · **成本**：约 30 分钟（只做 `--anthropic` 则约 15 分钟） · **影响**：低
 
 **这条不是缺陷**——三个 flag 的实现评审方都逐条回读过，**当前行为全部正确**。
 它是一条**回归保护缺口**：`--anthropic` 已由 J1a 覆盖（`1be7fdd`）；
@@ -3018,18 +3020,20 @@ fn the_anthropic_flag_names_its_own_env_var() {
 这与既有的「不要用 shell 往返编辑 UTF-8 文件」是**同一类风险的两种表现**。
 
 ```
-- 状态：已完成 (1be7fdd，只做 J1a；J1b/J1c 未做，理由见下)
-- 验收证据（A/B 验证，去掉被测行为即变红）：
-  - the_anthropic_flag_names_its_own_env_var
+- 状态：已完成 (1be7fdd = J1a；695a73e = J1b；J1c 未做，理由见下)
+- 验收证据（两条均 A/B 验证，去掉被测行为即变红）：
+  - J1a · the_anthropic_flag_names_its_own_env_var
     A/B：把 main.rs 的 `if cli.anthropic { ANTHROPIC_API_KEY_ENV }` 临时改成恒取
     OPENAI_API_KEY_ENV → FAILED（stderr 只报 OPENAI_API_KEY）
-  - 三条断言：exit 2 · stderr 含 "missing API key" 与 "ANTHROPIC_API_KEY" · stderr 不含
+    三条断言：exit 2 · stderr 含 "missing API key" 与 "ANTHROPIC_API_KEY" · stderr 不含
     "OPENAI_API_KEY"（最后一条才是价值所在——锁「选对变量」而非「打印了某变量」）
-- J1b（--no-bash）/ J1c（--allow-outside-cwd）未做：评审方标注 J1c「建议不做」（库层两态
-  已有测试，缺的只是 4 行映射）；J1b 与 J1a 同属「flag 行为零覆盖」，但本轮已用 K1 的判据
-  （承诺由什么强制）系统性覆盖该类，故不逐条补齐，改由清单项防住新增。
-- 无新依赖：复用现有 rsagent()/temp_dir()，完全离线。
-- 门禁：fmt ✅ · clippy 0 警告 · 全量 304 · doc 0 告警。
+  - J1b · the_no_bash_flag_drops_bash_from_the_tool_list
+    A/B：把 main.rs 的 `if cli.no_bash { exclude.push("bash") }` 临时禁用 → FAILED
+    含**阴性控件**：不加 --no-bash 时列表里**有** bash——否则「列表恒空」也能骗过正向断言
+- J1c（--allow-outside-cwd）未做：评审方标注「建议不做」（库层两态已有测试，缺的只是 4 行映射）。
+  J1b 本轮补齐后，三个 flag 中**只剩 J1c 的 4 行映射无覆盖**。
+- 无新依赖：复用现有 rsagent()/listed_tools()，完全离线。
+- 门禁：fmt ✅ · clippy 0 警告 · 全量 304 → **305**（+1）· doc 0 告警。
 ```
 
 ### J2 · OpenAI 的 `build_request_body` **从不测试** `temperature` / `max_tokens`（低优先级 · 补回归保护 · **可立即做**）
@@ -3363,7 +3367,7 @@ toml_edit = "0.22"
 
 ### K1b · 给「不被构建验证」这件事一份显式清单（**建议采纳 · 约 10 行，不写测试**）
 
-- **状态**：已完成 (e73670c，选落点①) · **成本**：约 10 行 · **影响**：低（让已知缺口可被预算）
+- **状态**：已完成 (e73670c，选落点①；**K3 后续把该清单收窄为「结构性无法验证的部分」**——见 §8.10 K3) · **成本**：约 10 行 · **影响**：低（让已知缺口可被预算）
 
 **K1 与 K1b 是同一条建议的两半**：**K1 防住「新的」静默缺口**（写下承诺时就要能说出由什么
 强制）；**K1b 把「已有的」静默缺口显式声明出来**。
@@ -3493,6 +3497,8 @@ Homebrew、Fedora、AUR 的 recipe 都这么做。**不会影响的**：把 crat
 
 ### K3 · §8.1 的「不被构建验证」表在**同一次提交里**就过期了（低优先级 · 纯文档措辞）
 
+- **状态**：已完成 (7d86b82，采用建议 (a) 拆表) · **成本**：约 10 分钟 · **影响**：低（防同类腐烂）
+
 **证据**：`docs/EXTENSIBILITY.md` §8.1 的表（`:566-573`）由 `e73670c`（14:42:24）写入，而关闭
 其中三条的测试由 `1be7fdd`（14:42:17）写入——**相隔 7 秒，且测试在先**。也就是说，表里几行
 断言的事实，在表被写下的那一刻**就已经不成立**：
@@ -3528,6 +3534,18 @@ Homebrew、Fedora、AUR 的 recipe 都这么做。**不会影响的**：把 crat
 
 **验证边界**：本条依据 `git show e73670c` / `git show 1be7fdd` 的时间戳与内容，以及
 `git log -1 -- docs/EXTENSIBILITY.md` = `e73670c`（**该表此后未再被更新**）。
+
+```
+- 状态：已完成 (7d86b82)
+- 改动：采纳建议 (a)（拆表），标题由「不被构建验证的部分」改为「结构性无法验证的部分」。
+  §8.1 只保留**结构性**第 3 类（两页 HTML、Model.reasoning 的 informational 性质、D9 的散文
+  原则）；J1 的 flag / J2 的写入 / J5 的注释保留**三行删除**（前两条已有测试、第三条已由
+  J1a+J1b 覆盖，且即便未覆盖也属「工单」类，不该在契约文档里维护）。
+- 新增一句规则（而非机制）：「**要声明范围，不要复制状态**」——工项状态指向 ACTIONS.md §8/§8.10。
+  未采纳建议 (b)（保留表 + 标「尚未验证 (截至 commit)」）：评审方已指出那仍是一份会腐烂的快照。
+- 同步更新 CHANGELOG.md 里 §8.1 的措辞（「nothing verifies」→「nothing **can** verify」）。
+- 无新依赖；纯文档，门禁四道照跑 + 契约文档另跑 `cargo test -p rsagent --test docs` ✅ 2 passed。
+```
 
 ---
 
