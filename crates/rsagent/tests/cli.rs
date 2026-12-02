@@ -922,6 +922,44 @@ fn the_tools_flag_overrides_the_config() {
 }
 
 #[test]
+fn the_no_bash_flag_drops_bash_from_the_tool_list() {
+    // `--no-bash` appends `bash` to the built-in source's `exclude` (main.rs). The negative
+    // control — bash present without the flag — is what makes this sensitive to the mapping:
+    // an always-empty list would pass the positive assertion alone.
+    let with_bash = rsagent().arg("--list-tools").output().expect("run rsagent");
+    assert!(
+        with_bash.status.success(),
+        "exit status: {:?}",
+        with_bash.status
+    );
+    let listed = String::from_utf8_lossy(&with_bash.stdout);
+    assert!(
+        listed_tools(&listed).contains(&"bash".to_string()),
+        "bash is listed by default: {listed}"
+    );
+
+    let without = rsagent()
+        .args(["--list-tools", "--no-bash"])
+        .output()
+        .expect("run rsagent");
+    assert!(
+        without.status.success(),
+        "exit status: {:?}",
+        without.status
+    );
+    let stdout = String::from_utf8_lossy(&without.stdout);
+    let tools = listed_tools(&stdout);
+    assert!(
+        !tools.contains(&"bash".to_string()),
+        "--no-bash must drop bash: {stdout}"
+    );
+    assert!(
+        tools.contains(&"read_file".to_string()),
+        "--no-bash must not drop other tools: {stdout}"
+    );
+}
+
+#[test]
 fn a_broken_config_is_reported_and_the_run_continues() {
     let dir = temp_dir("config-broken");
     // `kind` is missing, so the file cannot be parsed.
