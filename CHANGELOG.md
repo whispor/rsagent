@@ -57,11 +57,13 @@ pre-1.0, a **minor** bump may contain breaking changes and a **patch** bump may 
   north stars: prefer newtypes; avoid unnecessary `Arc`; prefer channels over shared state;
   express abstraction with traits and the type system, and keep hot loops allocation-free.
   `docs/ARCHITECTURE.md` §2 points to them.
-- **"What enforces it?" — one PR-checklist item and a list of what nothing verifies.**
+- **"What enforces it?" — one PR-checklist item and a list of what nothing can verify.**
   `docs/EXTENSIBILITY.md` §8 now asks, for every written promise or new-dependency rationale,
   what enforces it (compiler / test / nothing); choosing "nothing" means adding a test or
-  rewriting the promise as one that has an enforcer. §8.1 declares the parts nothing verifies
-  today, so a known gap is budgeted rather than mistaken for covered.
+  rewriting the promise as one that has an enforcer. §8.1 lists only the **structurally**
+  unverifiable parts (the two HTML pages, `Model.reasoning`'s informational nature, D9's
+  prose principle); work items that merely lack a test yet are tracked in `ACTIONS.md`, not
+  copied here, since a work order has a shelf life of days and would rot in a contract doc.
 
 ### Changed
 - **Breaking: `Usage::input` is now cache-exclusive on every provider.** The field already
